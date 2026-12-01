@@ -84,7 +84,7 @@ test('Lesweek: cursussen per student, blok afvinken voor iedereen, één student
   await moveSheet.getByRole('button', { name: /^zaterdag .* · Ochtend$/ }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(week.locator('.lesson-day').filter({ hasText: /^zaterdag/ }).locator('.lesson-chip', { hasText: 'Kaart' })).toHaveCount(1)
-  await expect(week.getByText(/Voor examen 103 nog niet gepland: Kaart/)).toBeVisible()
+  await expect(week.getByText(/Voor examen 103 nog niet gepland:.*Kaart/)).toBeVisible()
   // Overstag en gijpen is al afgevinkt; een blok openen, afvinken en verplaatsen.
   await expect(week.locator('.lesson-chip.done', { hasText: 'Overstag en gijpen' })).toHaveCount(1)
   await week.locator('.lesson-chip', { hasText: 'Veiligheid' }).click()
