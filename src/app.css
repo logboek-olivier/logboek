@@ -4440,6 +4440,19 @@ textarea.note {
   box-shadow: inset 0 0 0 1.5px var(--border-strong);
 }
 
+.cal-bar-region {
+  margin-right: 4px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--cal-bar-text);
+  color: var(--cal-bar);
+  font-weight: 700;
+}
+
+.cal-bar.lane-2 .cal-bar-region {
+  display: none;
+}
+
 .cal-bar .salary-dot {
   width: 7px;
   height: 7px;

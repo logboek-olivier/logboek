@@ -47,8 +47,8 @@ export const UPGRADE_SAMPLES: Record<string, Record<string, unknown>[]> = {
     { id: 'upg-tx-5', date: '2026-10-24', kind: 'fooi', amount: 15, currency: 'EUR', source: 'yacht-week', tripId: 'upg-trip-1', tipVia: 'bank', updatedAt: T, deletedAt: null },
     { id: 'upg-tx-payout', date: '2026-10-25', kind: 'loon', amount: 900, currency: 'EUR', source: 'yacht-week', tripId: 'upg-trip-1', payoutId: 'upg-payout-1', updatedAt: T, deletedAt: null },
     // Periodemodel (PR 2): opleiding is een investering met een soort; verblijf hangt aan een periode aan land.
-    { id: 'upg-tx-opleiding', date: '2026-12-02', kind: 'investering', amount: 450, currency: 'EUR', source: 'overig', category: 'opleiding', tripId: 'upg-stay-thuis', note: 'Nepcursus', updatedAt: T, deletedAt: null },
-    { id: 'upg-tx-verblijf', date: '2026-12-06', kind: 'kosten', amount: 80, currency: 'EUR', source: 'overig', category: 'verblijf', tripId: 'upg-stay-reis', updatedAt: T, deletedAt: null },
+    { id: 'upg-tx-opleiding', date: '2026-06-02', kind: 'investering', amount: 450, currency: 'EUR', source: 'overig', category: 'opleiding', tripId: 'upg-stay-thuis', note: 'Nepcursus', updatedAt: T, deletedAt: null },
+    { id: 'upg-tx-verblijf', date: '2026-06-06', kind: 'kosten', amount: 80, currency: 'EUR', source: 'overig', category: 'verblijf', tripId: 'upg-stay-reis', updatedAt: T, deletedAt: null },
     // Periodemodel (PR 3): een vaste last van een voorbije maand, geboekt als echte uitgave (vast id per maand).
     { id: 'vast:upg-fixed-1:2026-09', date: '2026-09-30', kind: 'kosten', amount: 20, amountEur: 20, currency: 'EUR', source: 'overig', category: 'overig', note: 'Nepabonnement', fixedCostId: 'upg-fixed-1', updatedAt: T, deletedAt: null },
     // Periodemodel: een uitgave zonder trip op een thuisdag komt aan de thuisperiode.
@@ -99,8 +99,8 @@ export const UPGRADE_SAMPLES: Record<string, Record<string, unknown>[]> = {
     { id: 'upg-hist-1', at: T, command: 'dagVerwijderen', device: 'a1b2c3d4', changes: [{ path: 'legs.json.enc', id: 'upg-leg-weg', before: { deletedAt: null }, after: { deletedAt: T } }], undoneAt: null, updatedAt: T, deletedAt: null },
   ],
   'periods.json.enc': [
-    { id: 'upg-stay-thuis', kind: 'thuis', startDate: '2026-12-01', endDate: '2026-12-05', note: 'Nepnotitie', updatedAt: T, deletedAt: null },
-    { id: 'upg-stay-reis', kind: 'reis', name: 'Nepreis', startDate: '2026-12-06', endDate: '2026-12-06', travel: { from: 'Nepstad', to: 'Nephaven', by: 'vliegtuig' }, updatedAt: T, deletedAt: null },
+    { id: 'upg-stay-thuis', kind: 'thuis', startDate: '2026-06-01', endDate: '2026-06-05', note: 'Nepnotitie', updatedAt: T, deletedAt: null },
+    { id: 'upg-stay-reis', kind: 'reis', name: 'Nepreis', startDate: '2026-06-06', endDate: '2026-06-06', travel: { from: 'Nepstad', to: 'Nephaven', by: 'vliegtuig' }, updatedAt: T, deletedAt: null },
   ],
   // Vaste lasten (ronde 3): een bedrag dat vanaf een maand verandert.
   'fixedcosts.json.enc': [
