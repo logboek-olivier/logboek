@@ -75,5 +75,10 @@ test('teller per organisatie: twijfel bevestigen, naamvoorstel, beginnummer, kop
   await expect(bars.first()).toBeVisible()
   expect(await bars.count()).toBeGreaterThanOrEqual(1)
   for (const text of await bars.allTextContents()) expect(text).toContain('SV #4 Nepweek')
+  // De regio staat vooraan in de balk (Olivier ziet in één oogopslag waar hij vaart).
+  const region = page.locator('.cal-bar .cal-bar-region', { hasText: 'Nepgebied' })
+  if ((await region.count()) === 0) await page.getByRole('button', { name: 'Volgende maand' }).click()
+  await expect(region.first()).toBeVisible()
+  await page.locator('.cal-grid, .agenda').first().screenshot({ path: 'test-results/agenda-regio.png' }).catch(() => undefined)
   expect(errors).toEqual([])
 })

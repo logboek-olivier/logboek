@@ -27,7 +27,7 @@ test('tocht hernoemen, dag naar een andere tocht verplaatsen, dag verwijderen en
     return page.getByRole('dialog')
   }
   let overview = await openTrip('Cursus binnenwater')
-  await expect(overview.getByRole('button', { name: 'Verwijderen' })).toHaveCount(0)
+  await expect(overview.getByRole('button', { name: 'Verwijderen', exact: true })).toHaveCount(0)
   await overview.getByRole('button', { name: 'Bewerken' }).first().click()
   await page.getByRole('dialog').getByLabel('Naam', { exact: true }).fill('Cursus op het meer')
   // Een geïmporteerde trip heeft nog geen model, lengte en basis: opslaan kan toch, met "Onvolledig".

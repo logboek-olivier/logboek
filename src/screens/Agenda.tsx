@@ -388,7 +388,7 @@ function Week({ index, week, month, today, dueDates, closedSundays, rangeStart, 
         const closed = closedSundays.has(date)
         const day = nets?.get(date)
         const short = day ? compactEur(day.balanceEur, lang) : ''
-        const label = [formatDate(date), t(dayLabelKey(info)), ...info.trips.map((v) => v.trip.name), info.nm > 0 ? formatNm(info.nm) : '', day ? t('dayMoney.aria', { amount: totalText(day.balanceEur, day.other) }) : '', hasDue ? t('calendar.reminder') : '', closed ? t('calendar.weekClosed') : ''].filter(Boolean).join(', ')
+        const label = [formatDate(date), t(dayLabelKey(info)), ...info.trips.map((v) => [v.trip.name, v.trip.area?.trim()].filter(Boolean).join(', ')), info.nm > 0 ? formatNm(info.nm) : '', day ? t('dayMoney.aria', { amount: totalText(day.balanceEur, day.other) }) : '', hasDue ? t('calendar.reminder') : '', closed ? t('calendar.weekClosed') : ''].filter(Boolean).join(', ')
         const classes = ['cal-day', `col-${column + 1}`, `day-${info.type ?? 'leeg'}`, monthOf(date) !== month ? 'other-month' : '', date === today ? 'today' : '', info.source === 'eigen' ? 'own' : '', date === rangeStart ? 'range-start' : ''].filter(Boolean).join(' ')
         return (
           <button key={date} type="button" className={classes} aria-label={label} aria-current={date === today ? 'date' : undefined} aria-pressed={date === rangeStart ? true : undefined} onClick={() => onDay(date)}>
@@ -413,9 +413,24 @@ function Week({ index, week, month, today, dueDates, closedSundays, rangeStart, 
       {bars.map((bar) => (
         <span key={bar.view.trip.id} className={`cal-bar col-${bar.from + 1} span-${bar.to - bar.from + 1} lane-${Math.min(bar.lane, 2)}`} aria-hidden="true">
           {(bar.starts || bar.from === 0) && salaryStates.get(bar.view.trip.id) && <SalaryDot state={salaryStates.get(bar.view.trip.id)!} />}
-          {bar.starts || bar.from === 0 ? nameWithCounter(bar.view.trip, counters.get(bar.view.trip.id)) : ''}
+          {(bar.starts || bar.from === 0) && <BarText trip={bar.view.trip} counter={counters.get(bar.view.trip.id)} days={bar.to - bar.from + 1} />}
         </span>
       ))}
     </div>
+  )
+}
+
+/** Tekst in de tripbalk: de regio vooraan (waar Olivier is), dan teller en naam; in een balk van één dag alleen de regio. */
+function BarText({ trip, counter, days }: { trip: Trip; counter: TripCounter | undefined; days: number }) {
+  const region = trip.area?.trim()
+  const full = nameWithCounter(trip, counter)
+  if (!region) return <>{full}</>
+  // Een naam als "YW #10 · BVI" draagt de regio al: niet dubbel.
+  const name = full.replace(new RegExp(`\\s*·\\s*${region.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'), '')
+  return (
+    <>
+      <span className="cal-bar-region">{region}</span>
+      {days > 1 && name}
+    </>
   )
 }

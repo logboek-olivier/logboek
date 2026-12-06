@@ -174,20 +174,20 @@ describe('sessie: hoofdsleutel 5 minuten in IndexedDB (beveiligingsregel 10)', (
 
 describe('sessie en token', () => {
   it('bewaart de vervaldatum versleuteld, wist hem bij vergrendelen en zet hem terug na ontgrendelen', async () => {
-    const session = await unlockedSession('2026-12-01')
+    const session = await unlockedSession('2031-07-19')
     await settled(session)
-    expect(session.tokenExpiresAt).toBe('2026-12-01')
+    expect(session.tokenExpiresAt).toBe('2031-07-19')
     session.lock()
     expect(session.tokenExpiresAt).toBeNull()
     expect(session.getState().phase).toBe('locked')
     await session.unlockLocal({ passphrase: PASSPHRASE })
     expect(session.getState().phase).toBe('unlocked')
-    expect(session.tokenExpiresAt).toBe('2026-12-01')
+    expect(session.tokenExpiresAt).toBe('2031-07-19')
     await settled(session)
     // Niets van de token of de datum leesbaar over de lijn.
     const wire = github.requests.map((r) => `${r.url}\n${r.body ?? ''}`).join('\n')
     expect(wire).not.toContain(TOKEN_A)
-    expect(wire).not.toContain('2026-12-01')
+    expect(wire).not.toContain('2031-07-19')
   })
 
   it('meldt een 401 als verlopen token, houdt de outbox en synct na Token vervangen met een nieuwe Store', async () => {
