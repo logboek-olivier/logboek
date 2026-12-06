@@ -481,9 +481,15 @@ test('upgrade: vorige release → deze release in dezelfde opslag → schoon app
     expect(trips.find((t) => t.id === 'upg-trip-dag')).toMatchObject({ startDate: '2026-10-12', endDate: '2026-10-13', datesFromDays: true })
     const legs = await decryptRecords(key, 'legs.json.enc', Uint8Array.from(Buffer.from(github.files.get('legs.json.enc')!.content, 'base64')))
     expect(legs).toEqual(expect.arrayContaining([expect.objectContaining({ tripId: 'upg-trip-dag', date: '2026-10-13', deletedAt: null })]))
-    // Het salaris is ontvangen: dezelfde ene transactie (vast id), het bedrag blijft; de tocht heeft geen salaris-veld meer.
+    // Het salaris van de tocht: dezelfde ene transactie (vast id), het bedrag blijft; de tocht heeft geen salaris-veld meer.
+    // Opgeslagen blijft het verwacht (het telt na de tocht vanzelf als ontvangen, december 2026); het salaris dat op
+    // "Nog niet ontvangen" stond, is met "Ja" echt ontvangen, zonder `late`.
+    type Loon = { id: string; kind: string; tripId?: string; deletedAt: string | null; late?: true }
+    const loon = (tripId: string) => (transactions as unknown as Loon[]).filter((tx) => tx.kind === 'loon' && tx.tripId === tripId && tx.deletedAt === null)
     expect(trips.find((t) => t.id === 'upg-trip-salaris')).not.toHaveProperty('salary')
-    expect((transactions as unknown as { kind: string; tripId?: string; deletedAt: string | null }[]).filter((tx) => tx.kind === 'loon' && tx.tripId === 'upg-trip-salaris' && tx.deletedAt === null)).toEqual([expect.objectContaining({ id: 'salaris:upg-trip-salaris', amount: 1200, status: 'ontvangen' })])
+    expect(loon('upg-trip-salaris')).toEqual([expect.objectContaining({ id: 'salaris:upg-trip-salaris', amount: 1200, status: 'verwacht' })])
+    expect(loon('upg-trip-laat')).toEqual([expect.objectContaining({ id: 'salaris:upg-trip-laat', amount: 800, status: 'ontvangen' })])
+    expect(loon('upg-trip-laat')[0]).not.toHaveProperty('late')
     expect(trips.find((t) => t.id === 'upg-trip-1')).toMatchObject({ participants: [{ id: 'upg-p-1', country: 'VS', tag: 'B', guestId: 'upg-p-0' }, { id: 'upg-p-2', country: 'NL', role: 'medezeiler' }] })
     // De weekafsluiting staat leesbaar op GitHub (naast het voorbeeld als de vorige release het bestand al kende).
     const closings = await decryptRecords(key, 'weekreviews.json.enc', Uint8Array.from(Buffer.from(github.files.get('weekreviews.json.enc')!.content, 'base64')))
