@@ -1,10 +1,10 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { applySalaryDefault, expectedTip, salaryOutlook, salaryQuestions, saveSalaryDefaults, tipAverages } from '../src/model/salary'
+import { applySalaryDefault, expectedTip, saveSalary, salaryOutlook, salaryQuestions, saveSalaryDefaults, tipAverages } from '../src/model/salary'
 import { DEFAULT_SETTINGS } from '../src/model/settings'
 import { setRates, type RatesFile } from '../src/model/rates'
 import type { Transaction, Trip } from '../src/model/types'
-import { salaryOf } from '../src/domain/geldmodel'
+import { isBooked, salaryOf, salaryStatus, storedSalaryStatus } from '../src/domain/geldmodel'
 import { GithubClient } from '../src/storage/github'
 import { openLogboekDb } from '../src/storage/idb'
 import { Store } from '../src/storage/store'
@@ -51,7 +51,7 @@ const salary = (tripId: string, date: string, extra: Partial<Transaction> = {}):
   ...SV,
   source: 'sailing-virgins',
   tripId,
-  status: 'verwacht',
+  status: 'verwacht', late: true,
   updatedAt: T0,
   deletedAt: null,
   ...extra,
@@ -146,7 +146,7 @@ describe('salaris ontvangen', () => {
     const undo = await salarisOntvangen(s, 'ended', TODAY, { amount: 1180.5, currency: 'EUR' })
     const txs = s.list('transactions.json.enc')
     expect(txs).toHaveLength(1)
-    expect(txs[0]).toMatchObject({ id: 'salaris:ended', kind: 'loon', amount: 1180.5, currency: 'EUR', tripId: 'ended', source: 'sailing-virgins', date: TODAY, status: 'ontvangen' })
+    expect(txs[0]).toMatchObject({ id: 'salaris:ended', kind: 'loon', amount: 1180.5, currency: 'EUR', tripId: 'ended', source: 'sailing-virgins', date: '2026-11-07', status: 'ontvangen' })
     expect(salaryQuestions(s.list('trips.json.enc'), [], TODAY, txs)).toEqual([])
     await undo()
     expect(s.list('transactions.json.enc')).toHaveLength(1)
@@ -234,5 +234,34 @@ describe('vooruitblik', () => {
     const o = salaryOutlook(trips, [], [salary('dec', '2026-12-07', { amount: 1000, currency: 'USD' })], TODAY, null)
     expect(o.expectedEur).toBe(0)
     expect(o.other).toEqual({ USD: 1000 })
+  })
+})
+
+describe('salaris telt op de laatste dag van de tocht (december 2026)', () => {
+  it('een verwacht salaris telt na de tocht vanzelf als ontvangen op zijn einddatum; de opgeslagen status blijft', () => {
+    const tx = salary('a', '2026-11-07', { late: undefined })
+    expect(salaryStatus(tx, '2026-11-06')).toBe('verwacht')
+    expect(salaryStatus(tx, '2026-11-07')).toBe('ontvangen')
+    expect(storedSalaryStatus(tx)).toBe('verwacht')
+    expect(isBooked(tx)).toBe(true)
+    // Zonder bedrag, met "Nog niet ontvangen" of "Geen salaris" niet.
+    expect(salaryStatus({ ...tx, amount: 0 }, TODAY)).toBe('verwacht')
+    expect(salaryStatus({ ...tx, late: true }, TODAY)).toBe('verwacht')
+    expect(salaryStatus({ ...tx, status: 'geen' }, TODAY)).toBe('geen')
+  })
+
+  it('Vandaag vraagt alleen na "Nog niet ontvangen"; opslaan als ontvangen haalt dat weg en zet de datum op het einde', async () => {
+    const s = await store()
+    await put(s, 'trips.json.enc', trip('ended', '2026-11-01', '2026-11-07'))
+    await put(s, 'transactions.json.enc', salary('ended', '2026-11-07', { late: undefined }))
+    const asked = (on = '2027-01-15') => salaryQuestions(s.list('trips.json.enc'), [], on, s.list('transactions.json.enc')).map((q) => q.trip.id)
+    expect(asked()).toEqual([])
+    await inTx(s, saveSalary, 'ended', { ...SV, status: 'verwacht', late: true })
+    expect(sal(s, 'ended')).toMatchObject({ status: 'verwacht', late: true, date: '2026-11-07' })
+    expect(asked()).toEqual(['ended'])
+    await inTx(s, saveSalary, 'ended', { ...SV, status: 'ontvangen' })
+    expect(sal(s, 'ended')).toMatchObject({ status: 'ontvangen', date: '2026-11-07' })
+    expect(sal(s, 'ended')?.late).toBeUndefined()
+    expect(asked()).toEqual([])
   })
 })

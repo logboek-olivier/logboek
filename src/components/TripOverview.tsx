@@ -32,9 +32,9 @@ import { organisationLabel, WeekSheet, weekTypeLabel } from './WeekSheet'
 const TripShareSheet = lazyComponent(() => import('./TripShare').then((m) => m.TripShareSheet))
 
 /** De kop: "SV #3 · BVI · 8–21 nov · Lagoon 42". */
+/** Titel van het tripblad: alleen teller en naam; datums en boot staan in de kop eronder (nooit twee keer). */
 export function tripTitle(view: WeekView, counter: TripCounter | undefined): string {
-  const range = view.startDate && view.endDate ? formatDateRangeShort(view.startDate, view.endDate) : ''
-  return [nameWithCounter(view.trip, counter), range, view.trip.boatModel || view.trip.boat || view.boat].filter(Boolean).join(' · ')
+  return nameWithCounter(view.trip, counter)
 }
 
 /** Soort periode, bij werk met het subtype: "Werk · Les geven", "Training", "Plezier". */

@@ -111,23 +111,29 @@ test('salaris per tocht: standaardbedrag voor komende tochten, eigen bedrag blij
   await setSalary(page, 'Nepweek straks', 'standaard')
   expect(await salaryOf(page, 'Nepweek straks')).toBe('1300')
 
-  // Vandaag: de vraag na de einddatum, zonder bedragen; ander bedrag invullen.
+  // Een voorbije tocht: het salaris telt vanzelf op de laatste dag, dus Vandaag vraagt niets (december 2026).
   await page.getByRole('navigation').getByRole('button', { name: 'Vandaag', exact: true }).click()
-  const question = page.locator('.salary-question')
-  await expect(question).toHaveCount(1)
-  await expect(question).toContainText('Salaris van SV #1 · Nepweek voorbij ontvangen?')
-  await expect(page.locator('main')).not.toContainText('€')
-  await expectNoHorizontalOverflow(page)
-  await page.screenshot({ path: 'screenshots/salaris/vandaag-vraag.png' })
-  await question.getByRole('button', { name: 'Ander bedrag' }).click()
-  const receive = page.getByRole('dialog')
-  await expect(receive.getByLabel('Ontvangen bedrag')).toHaveValue('1200')
-  await receive.getByLabel('Ontvangen bedrag').fill('1250')
-  await receive.getByRole('button', { name: 'Ontvangen opslaan' }).click()
-  await expect(page.locator('.toast')).toContainText('Salaris ontvangen')
-  await expect(question).toHaveCount(0)
+  await expect(page.locator('.salary-question')).toHaveCount(0)
+  // "Nog niet ontvangen" zelf aangeven: het blad van een voorbije tocht biedt Ontvangen, Nog niet ontvangen en Geen salaris.
+  await withSalarySheet(page, 'Nepweek voorbij', async (sheet) => {
+    await expect(sheet.getByRole('radio', { name: 'Verwacht' })).toHaveCount(0)
+    await expect(sheet.getByRole('radio', { name: 'Ontvangen', exact: true })).toHaveAttribute('aria-checked', 'true')
+    await sheet.getByRole('radio', { name: 'Nog niet ontvangen' }).click()
+    await expectNoHorizontalOverflow(page)
+    await page.screenshot({ path: 'screenshots/salaris/nog-niet-ontvangen.png' })
+    await sheet.getByRole('button', { name: 'Opslaan' }).click()
+    await expect(page.locator('.toast')).toContainText('Salaris opgeslagen')
+  })
+  // Later toch binnen, met een ander bedrag en op een andere dag.
+  await withSalarySheet(page, 'Nepweek voorbij', async (sheet) => {
+    await expect(sheet.getByRole('radio', { name: 'Nog niet ontvangen' })).toHaveAttribute('aria-checked', 'true')
+    await sheet.getByRole('radio', { name: 'Ontvangen', exact: true }).click()
+    await sheet.getByLabel('Salaris (bedrag)').fill('1250')
+    await sheet.getByLabel('Telt op').fill(iso(0))
+    await sheet.getByRole('button', { name: 'Opslaan' }).click()
+    await expect(page.locator('.toast')).toContainText('Salaris opgeslagen')
+  })
   // Eén salaris per tocht: het blad toont nu het ontvangen bedrag, er komt geen tweede bij.
-  await expect(page.locator('.toast')).toHaveCount(0, { timeout: 15_000 })
   expect(await salaryOf(page, 'Nepweek voorbij')).toBe('1250')
 
   // Geld → Vooruitblik: bedragen pas na Toon bedragen; verwacht 1.300 + 1.500, ontvangen 1.250 deze maand.

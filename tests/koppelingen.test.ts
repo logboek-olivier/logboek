@@ -175,7 +175,7 @@ describe('verwijzingen die weg zijn: Nakijken en Gezondheid (G-5, W-5)', () => {
 // Nacontrole door een review-agent na #137 (docs/review.md, "Nacontrole"): wat die vond, vastgezet.
 describe('nacontrole: dezelfde omrekening en organisatie, niets stil kwijt, onbekende velden blijven', () => {
   const RATES: RatesFile = { format: 'logboek-rates', source: 'test', dates: ['2026-10-01', '2026-10-07', '2026-11-05'], rates: { USD: [1.1, 1.2, 1.5] } }
-  const salary = (tripId: string, date: string, extra: Partial<Transaction> = {}): Transaction => ({ id: `salaris:${tripId}`, date, kind: 'loon', amount: 1000, currency: 'USD', source: 'sailing-virgins', tripId, status: 'verwacht', updatedAt: T0, deletedAt: null, ...extra })
+  const salary = (tripId: string, date: string, extra: Partial<Transaction> = {}): Transaction => ({ id: `salaris:${tripId}`, date, kind: 'loon', amount: 1000, currency: 'USD', source: 'sailing-virgins', tripId, status: 'verwacht', late: true, updatedAt: T0, deletedAt: null, ...extra })
 
   it('het verwachte bedrag van een uitbetaling gebruikt dezelfde waarde als de tripkaart (eurValue, niet de koers van vandaag)', () => {
     const trips = [trip('a', { startDate: '2026-10-01', endDate: '2026-10-07' })]

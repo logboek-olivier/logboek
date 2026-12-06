@@ -5,7 +5,7 @@ import { collectConsoleErrors, createNewLogbook, expectNoHorizontalOverflow, ope
 
 // Het geldpad per tocht (src/domain/geldmodel.ts: het salaris is één loon-transactie met een status). Uitbetaling per
 // organisatie (maandelijks), het salaris van een voorbije tocht direct vanuit de agenda zetten (bolletje grijs, oranje,
-// groen), op Vandaag "Uitbetaling van … ontvangen?" zonder bedragen, en een uitbetaling met een verschil die de tochten
+// groen), "Nog niet ontvangen" (geen vraag op Vandaag voor de uitbetaling), en een uitbetaling met een verschil die de tochten
 // in één keer afvinkt. Contant en gestort bestaan niet meer. Alle gegevens verzonnen.
 
 test.use({ viewport: { width: 360, height: 800 } })
@@ -66,7 +66,8 @@ for (const lang of ['nl', 'en'] as Lang[]) {
         await expect(page.getByRole('dialog')).toHaveCount(0)
       }
 
-      // Agenda, vorige maand: het salaris direct vanuit de trip zetten; het bolletje wordt oranje (te ontvangen).
+      // Agenda, vorige maand: het salaris direct vanuit de trip zetten. Na de tocht telt het vanzelf als ontvangen op de
+      // laatste dag; Sailing Virgins is deze keer laat, dus "Nog niet ontvangen": het bolletje wordt oranje (te ontvangen).
       await page.getByRole('navigation').getByRole('button', { name: L('nav.calendar'), exact: true }).click()
       await page.getByRole('button', { name: L('calendar.prev') }).click()
       const list = page.locator('.month-salaries')
@@ -76,6 +77,7 @@ for (const lang of ['nl', 'en'] as Lang[]) {
         await row.click()
         const sheet = page.getByRole('dialog')
         await sheet.getByLabel(L('salary.amount')).fill('1000')
+        await sheet.getByRole('radio', { name: L('salaryStatus.te-laat'), exact: true }).click()
         await sheet.getByRole('button', { name: L('common.save') }).click()
         await expect(page.getByRole('dialog')).toHaveCount(0)
         await expect(row).toContainText(L('salaryState.te-ontvangen'))
@@ -95,13 +97,11 @@ for (const lang of ['nl', 'en'] as Lang[]) {
       await expect(page.locator('.cal-bar .salary-dot.te-ontvangen').first()).toBeAttached()
       await shoot('agenda')
 
-      // Vandaag: één vraag voor de uitbetaling van vorige maand, zonder bedragen.
+      // Vandaag vraagt niet naar een maandelijkse uitbetaling (december 2026); de uitbetaling gaat via Geld → Uitbetalingen.
       await page.getByRole('navigation').getByRole('button', { name: L('nav.today'), exact: true }).click()
-      const question = page.locator('.salary-question', { hasText: 'Sailing Virgins' })
-      await expect(question).toContainText(lang === 'nl' ? '2 trips' : '2 trips')
-      await expect(question).not.toContainText('1.000')
-      await expect(question).not.toContainText('1,000')
-      await question.getByRole('button', { name: L('salary.otherAmount') }).click()
+      await expect(page.locator('.salary-question', { hasText: 'Sailing Virgins' })).toHaveCount(0)
+      await openMore(page, L('nav.money'), L('nav.more'))
+      await page.getByRole('button', { name: L('payout.enter') }).click()
 
       // Een ander bedrag: beide trips staan aan, het verschil met het verwachte bedrag staat erbij.
       const payout = page.getByRole('dialog')
@@ -119,7 +119,6 @@ for (const lang of ['nl', 'en'] as Lang[]) {
       await shoot('uitbetaling')
       await payout.getByRole('button', { name: L('payout.save', { n: 2 }) }).click()
       await expect(page.locator('.toast')).toContainText(L('payout.saved', { n: 2 }))
-      await expect(page.locator('.salary-question', { hasText: 'Sailing Virgins' })).toHaveCount(0)
 
       // In de agenda staan beide trips nu op ontvangen (groen).
       await expect(page.locator('.toast')).toHaveCount(0, { timeout: 15_000 })

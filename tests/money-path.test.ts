@@ -54,7 +54,7 @@ const salary = (tripId: string, date: string, extra: Partial<Transaction> & { st
   currency: 'EUR',
   source: 'sailing-virgins',
   tripId,
-  status: 'verwacht',
+  status: 'verwacht', late: true,
   updatedAt: T0,
   deletedAt: null,
   ...extra,
@@ -186,7 +186,7 @@ describe('uitbetaling per organisatie', () => {
     await salarisOntvangen(s, 'a', '2026-10-30')
     const incomes = s.list('transactions.json.enc')
     expect(incomes).toHaveLength(1)
-    expect(incomes[0]).toMatchObject({ status: 'ontvangen', amount: 1000, date: '2026-10-30' })
+    expect(incomes[0]).toMatchObject({ status: 'ontvangen', amount: 1000, date: '2026-10-07' })
     const undo = await geldVerwijderen(s, incomes[0]!)
     expect(salaryOf('a', s.list('transactions.json.enc'))).toBeUndefined()
     await undo()

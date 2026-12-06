@@ -18,7 +18,7 @@ const balance = (accountId: string, date: string, amount: number): Balance => ({
 const trip = (id: string, startDate: string, endDate: string, extra: Partial<Trip> = {}): Trip => ({ id, name: `Nep ${id}`, startDate, endDate, organisation: 'sailing-virgins', updatedAt: T0, deletedAt: null, ...extra })
 const tx = (id: string, extra: Partial<Transaction>): Transaction => ({ id, date: '2026-10-10', kind: 'fooi', amount: 10, currency: 'EUR', source: 'sailing-virgins', updatedAt: T0, deletedAt: null, ...extra })
 /** Het salaris van een tocht: één loon-transactie, standaard verwacht € 1100. */
-const salary = (tripId: string, date: string, extra: Partial<Transaction> = {}): Transaction => tx(`salaris:${tripId}`, { kind: 'loon', date, amount: 1100, tripId, status: 'verwacht', ...extra })
+const salary = (tripId: string, date: string, extra: Partial<Transaction> = {}): Transaction => tx(`salaris:${tripId}`, { kind: 'loon', date, amount: 1100, tripId, status: 'verwacht', late: true, ...extra })
 const settings = (extra: Partial<Settings> = {}): Settings => ({ ...DEFAULT_SETTINGS, ...extra })
 const input = (extra: Partial<PositionInput>): PositionInput => ({ accounts: [], balances: [], trips: [], legs: [], transactions: [], rates: RATES, ...extra })
 

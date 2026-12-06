@@ -317,10 +317,11 @@ test('upgrade: vorige release → deze release in dezelfde opslag → schoon app
     await page.getByRole('dialog').getByRole('button', { name: L('common.save') }).click()
     await expect.poll(() => puts('settings.json.enc'), { timeout: 20_000 }).toBeGreaterThan(settingsPuts)
     await expectSynced(page)
-    // Salaris per tocht (één loon-transactie met een status): Vandaag vraagt na de einddatum of het verwachte salaris
-    // binnen is; "Ja" zet die ene transactie op ontvangen.
+    // Salaris per tocht (één loon-transactie met een status): na de einddatum telt een verwacht salaris vanzelf als
+    // ontvangen (geen vraag); alleen een salaris op "Nog niet ontvangen" (`late`) krijgt de vraag, en "Ja" zet het op ontvangen.
     await page.getByRole('navigation').getByRole('button', { name: L('nav.today'), exact: true }).click()
-    const salaryQuestion = page.locator('.salary-question', { hasText: 'Nepsalaris upgrade' })
+    await expect(page.locator('.salary-question', { hasText: 'Nepsalaris upgrade' })).toHaveCount(0)
+    const salaryQuestion = page.locator('.salary-question', { hasText: 'Nepsalaris te laat' })
     await expect(salaryQuestion).toBeVisible()
     const salaryPuts = puts('transactions.json.enc')
     await salaryQuestion.getByRole('button', { name: L('salary.yes'), exact: true }).click()

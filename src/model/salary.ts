@@ -1,6 +1,6 @@
-import { monthOf, shiftMonth } from '../basis/datum'
+import { addDays, monthOf, shiftMonth } from '../basis/datum'
 import type { Tx } from '../domain/tx'
-import { booked, expectedSalaries, salaryIncomeId, salaryOf, salaryStatus } from '../domain/geldmodel'
+import { booked, expectedSalaries, salaryIncomeId, salaryOf, salaryStatus, storedSalaryStatus } from '../domain/geldmodel'
 import { active } from './derive'
 import { eurOf } from './money'
 import { eurValue, finalRateFields, getRates, toEur, type RatesFile } from './rates'
@@ -40,14 +40,16 @@ function expectedDate(trip: Trip, legs: readonly Leg[], today: string): string {
 }
 
 /** Velden van een loon-transactie die deze versie beheert (de rest blijft staan, `keepUnknownFields`). */
-const SALARY_FIELDS = ['id', 'date', 'kind', 'amount', 'currency', 'amountEur', 'rate', 'rateDate', 'receivedEur', 'source', 'tripId', 'season', 'status', 'askAfter', 'updatedAt', 'deletedAt'] as const
+const SALARY_FIELDS = ['id', 'date', 'kind', 'amount', 'currency', 'amountEur', 'rate', 'rateDate', 'receivedEur', 'source', 'tripId', 'season', 'status', 'askAfter', 'late', 'updatedAt', 'deletedAt'] as const
 
 export interface SalaryInput {
   amount: number
   currency: Currency
   status: SalaryStatus
-  /** jjjj-mm-dd; ontbreekt = de datum die er al stond, anders bij ontvangen vandaag en anders het einde van de tocht. */
+  /** jjjj-mm-dd; ontbreekt = de datum die er al stond, anders het einde van de tocht (zonder datums: vandaag). */
   date?: string
+  /** Alleen bij verwacht: "Nog niet ontvangen" (telt dan niet vanzelf als ontvangen; Vandaag vraagt elke week). */
+  late?: boolean
   payoutId?: string
   /** Koersen voor een ontvangen salaris in een andere valuta (standaard het geladen koersbestand). */
   rates?: RatesFile | null
@@ -66,8 +68,12 @@ export async function saveSalary(tx: Tx, tripId: string, input: SalaryInput): Pr
   const amount = input.status === 'geen' ? 0 : round2(Math.max(0, input.amount))
   if (input.status === 'ontvangen' && !(amount > 0)) throw new Error('ontvangen zonder bedrag')
   const today = tx.now.slice(0, 10)
-  const date = input.date ?? (current && salaryStatus(current) === input.status ? current.date : input.status === 'ontvangen' ? today : expectedDate(trip, tx.list('legs.json.enc'), today))
+  // Standaard op de laatste dag van de tocht, ook als het later binnenkwam: dan staat het in dezelfde week als de fooi.
+  const end = expectedDate(trip, tx.list('legs.json.enc'), today)
+  const date = input.date ?? (current && (salaryStatus(current, today) === input.status || storedSalaryStatus(current) === input.status) ? current.date : input.status === 'ontvangen' && end > today ? today : end)
   const same = current && current.amount === amount && current.currency === input.currency && current.date === date
+  // "Nog niet ontvangen": Vandaag vraagt een week later of het binnen is, daarna elke week.
+  const late = input.status === 'verwacht' && input.late === true
   const record: Transaction = keepUnknownFields(current, {
     id: current?.id ?? salaryIncomeId(tripId, all),
     date,
@@ -77,7 +83,7 @@ export async function saveSalary(tx: Tx, tripId: string, input: SalaryInput): Pr
     source: sourceForPeriod(trip),
     tripId,
     status: input.status,
-    ...(input.status === 'verwacht' && current?.askAfter && same ? { askAfter: current.askAfter } : {}),
+    ...(late ? { late: true as const, askAfter: current?.late && current.askAfter ? current.askAfter : addDays(today, 7) } : {}),
     ...(input.payoutId ? { payoutId: input.payoutId } : current?.payoutId && same ? { payoutId: current.payoutId } : {}),
     // Het werkelijk ontvangen eurobedrag blijft alleen bij hetzelfde bedrag in dezelfde valuta.
     ...(input.status === 'ontvangen' && current?.receivedEur !== undefined && same ? { receivedEur: current.receivedEur } : {}),
@@ -90,29 +96,32 @@ export async function saveSalary(tx: Tx, tripId: string, input: SalaryInput): Pr
 }
 
 /**
- * "Salaris ontvangen?" → Ja (of een ander bedrag): het salaris van de tocht op ontvangen, met vandaag als datum. Een
- * tweede tik of een ander apparaat dat het al ontving: niets. Zonder bedrag kan het niet (dan eerst het bedrag invullen).
+ * "Salaris ontvangen?" → Ja (of een ander bedrag): het salaris van de tocht op ontvangen, op de laatste dag van de tocht
+ * (zoals elk salaris, in dezelfde week als de fooi). Een tweede tik of een ander apparaat dat het al ontving: niets.
+ * Zonder bedrag kan het niet (dan eerst het bedrag invullen).
  */
 export async function receiveSalary(tx: Tx, tripId: string, today: string, actual?: { amount: number; currency: Currency }): Promise<void> {
   const current = salaryOf(tripId, tx.list('transactions.json.enc'))
-  if (!current || salaryStatus(current) === 'ontvangen') return
-  await saveSalary(tx, tripId, { amount: actual?.amount ?? current.amount, currency: actual?.currency ?? current.currency, status: 'ontvangen', date: today })
+  if (!current || storedSalaryStatus(current) === 'ontvangen') return
+  const trip = tx.list('trips.json.enc').find((x) => x.id === tripId)
+  const end = trip ? tripEnd(trip, tx.list('legs.json.enc')) : ''
+  await saveSalary(tx, tripId, { amount: actual?.amount ?? current.amount, currency: actual?.currency ?? current.currency, status: 'ontvangen', date: end && end <= today ? end : today })
 }
 
 /** "Geen salaris" voor deze tocht: bedrag 0, telt nergens mee; Vandaag vraagt er niet meer naar. Niet bij ontvangen. */
 export async function setNoSalary(tx: Tx, tripId: string): Promise<void> {
   const current = salaryOf(tripId, tx.list('transactions.json.enc'))
-  if (current && salaryStatus(current) !== 'verwacht') return
+  if (current && storedSalaryStatus(current) !== 'verwacht') return
   await saveSalary(tx, tripId, { amount: 0, currency: current?.currency ?? 'EUR', status: 'geen' })
 }
 
-/** "Nog niet": een week later opnieuw vragen. */
+/** "Nog niet ontvangen": het salaris telt niet vanzelf als ontvangen, en Vandaag vraagt een week later opnieuw. */
 export async function askSalaryLater(tx: Tx, tripId: string, today: string, days = 7): Promise<void> {
   const current = salaryOf(tripId, tx.list('transactions.json.enc'))
-  if (!current || salaryStatus(current) !== 'verwacht') return
+  if (!current || storedSalaryStatus(current) !== 'verwacht') return
   const d = new Date(`${today}T12:00:00Z`)
   d.setUTCDate(d.getUTCDate() + days)
-  await tx.put('transactions.json.enc', { ...current, askAfter: d.toISOString().slice(0, 10), updatedAt: tx.now })
+  await tx.put('transactions.json.enc', { ...current, late: true, askAfter: d.toISOString().slice(0, 10), updatedAt: tx.now })
 }
 
 /**
@@ -130,7 +139,7 @@ export async function applySalaryDefault(tx: Tx, trip: Trip, previousOrg: Organi
     if (d) await saveSalary(tx, trip.id, { amount: d.amount, currency: d.currency, status: 'verwacht' })
     return
   }
-  if (previousOrg === null || previousOrg === trip.organisation || salaryStatus(current) !== 'verwacht') return
+  if (previousOrg === null || previousOrg === trip.organisation || storedSalaryStatus(current) !== 'verwacht') return
   const old = salaryDefault(settings, previousOrg)
   if (!old || current.amount !== old.amount || current.currency !== old.currency) return
   // Het standaardbedrag van de vorige organisatie: dat van de nieuwe, of (zonder standaard) geen verwacht salaris meer.
@@ -163,12 +172,15 @@ export async function saveSalaryDefaults(tx: Tx, next: Partial<Record<Organisati
   return n
 }
 
-/** Tochten waarvan Vandaag vraagt of het salaris binnen is: verwacht, met een bedrag, de tocht voorbij. */
+/**
+ * Tochten waarvan Vandaag vraagt of het salaris binnen is: alleen een salaris dat Olivier op "Nog niet ontvangen" zette
+ * (verder telt het vanzelf als ontvangen op de laatste dag van de tocht), met een bedrag, één keer per week.
+ */
 export function salaryQuestions(trips: readonly Trip[], legs: readonly Leg[], today: string, transactions: readonly Transaction[]): { trip: Trip; salary: Transaction }[] {
   const out: { trip: Trip; salary: Transaction; end: string }[] = []
   for (const trip of active(trips)) {
     const salary = salaryOf(trip.id, transactions)
-    if (!salary || salaryStatus(salary) !== 'verwacht' || !(salary.amount > 0)) continue
+    if (!salary || storedSalaryStatus(salary) !== 'verwacht' || salary.late !== true || !(salary.amount > 0)) continue
     const end = tripEnd(trip, legs)
     // Een tocht die de dagen volgt, is pas drie dagen na de laatste dag voorbij (hij kan nog doorlopen).
     if (end && endedFor(trip, end) < today && (!salary.askAfter || salary.askAfter <= today)) out.push({ trip, salary, end })

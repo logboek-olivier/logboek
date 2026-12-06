@@ -116,13 +116,14 @@ describe('Geld omzetten met de gouden dataset', () => {
     expect(y2025.totalEur).toBe(3620)
     expect(y2025.groups.map((g) => [g.group, g.eur])).toEqual([['yacht-week', 3620]])
     // 2026: Yacht Week loon 1000+0+1000 + fooi 400+350 = 2750; Sailing Virgins (USD / 1,25): fooi 400, loon 1200+160,
-    // fooi 480 = 2240. Het verwachte salaris van sv26-a en "geen salaris" van sv26-c tellen niet.
+    // fooi 480 = 2240, plus het salaris van sv26-a (1500 USD = 1200): de tocht is voorbij, dus het telt op zijn laatste dag
+    // als ontvangen (december 2026) = 3440. "Geen salaris" van sv26-c telt niet.
     const y2026 = taxYear(all, trips, 2026, RATES)
-    expect(Object.fromEntries(y2026.groups.map((g) => [g.group, g.eur]))).toEqual({ 'yacht-week': 2750, 'sailing-virgins': 2240 })
-    expect(y2026.totalEur).toBe(4990)
-    // De transactielijst (alleen echt geld): verdiend 3620 + 4990 = 8610, kosten 50 + 80 + 80 (100 USD) = 210.
+    expect(Object.fromEntries(y2026.groups.map((g) => [g.group, g.eur]))).toEqual({ 'yacht-week': 2750, 'sailing-virgins': 3440 })
+    expect(y2026.totalEur).toBe(6190)
+    // De transactielijst (alleen echt geld): verdiend 3620 + 6190 = 9810, kosten 50 + 80 + 80 (100 USD) = 210.
     const list = totals(booked(all))
-    expect(list.incomeEur).toBe(8610)
+    expect(list.incomeEur).toBe(9810)
     expect(list.costsEur).toBe(210)
     expect(list.incomeEur).toBe(y2025.totalEur + y2026.totalEur)
     // Resultaat per tocht = de som van zijn transacties.
@@ -131,16 +132,16 @@ describe('Geld omzetten met de gouden dataset', () => {
     expect(result(s, 'yw26-2').eur).toBe(350)
     expect(result(s, 'yw26-3').eur).toBe(920)
     expect(result(s, 'sv26-a').eur).toBe(1600)
-    expect(tripResult(tripById(s, 'sv26-a'), all).salaryExpected).toBe(true)
+    expect(tripResult(tripById(s, 'sv26-a'), all).salaryExpected).toBe(false)
     expect(result(s, 'sv26-b').eur).toBe(1760)
     expect(result(s, 'sv26-c').eur).toBe(0)
-    // Alle tochten samen: verdiend bij tochten 8490 + verwacht 1200 − kosten 210 = 9480.
+    // Alle tochten samen: verdiend bij tochten 8490 + salaris sv26-a 1200 − kosten 210 = 9480.
     expect(trips.reduce((n, x) => n + result(s, x.id).eur, 0)).toBe(9480)
-    // Mijn positie: te ontvangen is alleen het verwachte salaris van sv26-a (voorbij): 1500 USD = 1200 EUR. Geen contant.
+    // Mijn positie: niets te ontvangen; het salaris van sv26-a (voorbij) telt als ontvangen op zijn laatste dag. Geen contant.
     const position = positionAt({ accounts: [], balances: [], trips, legs: [], transactions: all, rates: RATES }, TODAY)
-    expect(position.totals.receivable.eur).toBe(1200)
+    expect(position.totals.receivable.eur).toBe(0)
     expect(position.totals.cash.eur).toBe(0)
-    expect(position.totals.net.eur).toBe(1200)
+    expect(position.totals.net.eur).toBe(0)
   })
 
   it('twee keer omzetten is één keer', async () => {

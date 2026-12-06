@@ -69,7 +69,7 @@ describe('regels', () => {
   })
 
   it('geen verwacht salaris en geen "geen salaris"; een ontvangen salaris telt op de dag van ontvangst; verwijderd telt niet', () => {
-    const expected = tx('salaris:a', '2026-10-20', 'loon', 1200, 'EUR', { status: 'verwacht', tripId: 'a' })
+    const expected = tx('salaris:a', '2026-10-20', 'loon', 1200, 'EUR', { status: 'verwacht', late: true, tripId: 'a' })
     const none = tx('salaris:b', '2026-10-21', 'loon', 0, 'EUR', { status: 'geen', tripId: 'b' })
     const received = tx('salaris:c', '2026-10-22', 'loon', 1000, 'EUR', { status: 'ontvangen', tripId: 'c' })
     const gone = { ...tx('weg', '2026-10-23', 'kosten', 40), deletedAt: T }

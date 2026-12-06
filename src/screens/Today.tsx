@@ -10,7 +10,6 @@ import { RouteMap } from '../components/LazyMap'
 import { boatLine, tripDaysText } from '../components/boat-line'
 import type { AddInit } from './QuickAdd'
 import { Suspense, useMemo, useRef, useState, type TouchEvent } from 'react'
-import { collectGaps, isSunday } from '../model/gaps'
 import { WeekClose } from '../components/WeekClose'
 import { WeatherCard } from '../components/WeatherCard'
 import { TodayExpenses } from '../components/TodayExpenses'
@@ -25,7 +24,6 @@ import { buildIndex, dayInfo, dayLabelKey, stayTravel } from '../model/calendar'
 import { nmInYear } from '../model/derive'
 import { DueList, useDueItems } from './Deadlines'
 import { SalaryQuestions } from '../components/SalarySheets'
-import { PayoutQuestions } from '../components/MoneyPath'
 import { MessageReminders } from '../components/MessageReminders'
 import { currentSettings, yearGoal } from '../model/settings'
 import { type Reminder, type Trip } from '../model/types'
@@ -46,7 +44,6 @@ import { addDays, daysBetween, todayIso } from '../basis/datum'
 const DayView = lazyComponent(() => import('../components/DaySheet').then((m) => m.DayView))
 const ReminderView = lazyComponent(() => import('../components/Views').then((m) => m.ReminderView))
 const TripOverviewSheet = lazyComponent(() => import('../components/TripOverview').then((m) => m.TripOverviewSheet))
-const FillSheet = lazyComponent(() => import('../components/FillSheet').then((m) => m.FillSheet))
 const GoalSheet = lazyComponent(() => import('../components/EditSheets').then((m) => m.GoalSheet))
 const ReminderSheet = lazyComponent(() => import('../components/ReminderSheet').then((m) => m.ReminderSheet))
 const WeekSheet = lazyComponent(() => import('../components/WeekSheet').then((m) => m.WeekSheet))
@@ -93,11 +90,8 @@ export function Today({
   const tokenInvalid = status.kind === 'error' && status.code === 'token'
   // Termijnen: eigen deadlines en vervaldatums, de token en de volgende trip. De kluis voegt later documenten toe.
   const due = useDueItems(store)
-  const [addingReminder, setAddingReminder] = useState(false)
-  // Zondag: de lege velden van de week op een rij (niets is verplicht, dit is de wekelijkse inhaalronde).
   const trips = useCollection(store, 'trips.json.enc')
-  const gaps = useMemo(() => (isSunday(today) ? collectGaps(trips, legs) : []), [trips, legs, today])
-  const [filling, setFilling] = useState(false)
+  const [addingReminder, setAddingReminder] = useState(false)
   // Alleen een trip waarin vandaag valt (Vandaag toont wat nu belangrijk is; een voorbije trip staat in Deze trip).
   // Geplande etappe van vandaag (sjabloon of vorige trip): "Zoals gepland" logt hem met één tik.
   const running = tripOfToday(trips, settings, today)
@@ -217,15 +211,6 @@ export function Today({
       )}
       <MessageReminders store={store} notify={notify} />
       <SalaryQuestions store={store} notify={notify} />
-      <PayoutQuestions store={store} notify={notify} />
-      {gaps.length > 0 && (
-        <div className="notice">
-          <span>{t('gaps.card', { n: gaps.length })}</span>
-          <button className="btn small primary" onClick={() => setFilling(true)}>
-            {t('gaps.start')}
-          </button>
-        </div>
-      )}
       {onReview && !demo && <ReviewNotice count={reviewCount} onOpen={onReview} />}
       <WeekClose store={store} index={index} today={today} notify={notify} />
       <button
@@ -320,7 +305,6 @@ export function Today({
         ) : (
           <ReminderSheet store={store} reminder={null} initialDate={today} notify={notify} onClose={() => setReminderFromDay(null)} />
         ))}
-      {filling && <FillSheet store={store} gaps={gaps} notify={notify} onClose={() => setFilling(false)} />}
       {goalOpen && <GoalSheet store={store} current={goal} onClose={() => setGoalOpen(false)} notify={notify} />}
       </Suspense>
     </section>

@@ -28,7 +28,9 @@ async function setSalary(page: Page, name: string, amount: string) {
   await expect(edit.locator('.salary-row')).toContainText('Nog geen salaris')
   await edit.locator('.salary-row').click()
   const sheet = page.getByRole('dialog').last()
-  await expect(sheet.getByRole('radio', { name: 'Verwacht' })).toHaveAttribute('aria-checked', 'true')
+  // Een voorbije tocht: standaard Ontvangen (telt op de laatste dag); Verwacht is er alleen bij een komende tocht.
+  await expect(sheet.getByRole('radio', { name: 'Ontvangen', exact: true })).toHaveAttribute('aria-checked', 'true')
+  await expect(sheet.getByRole('radio', { name: 'Verwacht' })).toHaveCount(0)
   await sheet.getByLabel('Salaris (bedrag)').fill(amount)
   await sheet.getByRole('button', { name: 'Opslaan' }).click()
   await expect(page.locator('.toast')).toContainText('Salaris opgeslagen')
@@ -64,26 +66,23 @@ test('geen salaris, fooi toevoegen bij de trip, resultaat van de trip en zeilgel
   await expect(page.locator('.toast')).toHaveCount(0, { timeout: 15_000 })
   await setSalary(page, 'Nep trainingsweek', '600')
 
-  // Vandaag vraagt of het salaris binnen is: "Geen salaris" haalt de vraag weg.
+  // Vandaag vraagt niet of het salaris binnen is: het telt op de laatste dag van de tocht.
   await page.getByRole('navigation').getByRole('button', { name: 'Vandaag', exact: true }).click()
-  const question = page.locator('.salary-question').filter({ hasText: 'Nep trainingsweek' })
-  await expect(question).toBeVisible()
-  await question.getByRole('button', { name: 'Geen salaris' }).click()
-  await expect(page.locator('.toast')).toContainText('Geen salaris voor deze trip')
-  await expect(question).toHaveCount(0)
+  await expect(page.locator('.salary-question')).toHaveCount(0)
 
   // Trip bewerken: één blok Geld met het salaris, de fooien en inkomsten, de kosten en het resultaat (direct opgeslagen).
   await openTripFromLog(page, 'Nep trainingsweek')
   await page.getByRole('dialog').getByRole('button', { name: 'Bewerken' }).click()
   sheet = page.getByRole('dialog', { name: 'Trip bewerken' })
   await sheet.getByRole('button', { name: /^Geld/ }).click()
-  // Het salaris is één regel; een tik opent het salarisblad, met "Geen salaris" gekozen.
-  await expect(sheet.locator('.salary-row')).toContainText('Geen salaris')
+  // Het salaris is één regel; een tik opent het salarisblad: toch geen salaris voor deze trip.
   await sheet.locator('.salary-row').click()
   const salarySheet = page.getByRole('dialog').last()
-  await expect(salarySheet.getByRole('radio', { name: 'Geen salaris' })).toHaveAttribute('aria-checked', 'true')
-  await salarySheet.getByRole('button', { name: 'Sluiten' }).click()
+  await salarySheet.getByRole('radio', { name: 'Geen salaris' }).click()
+  await salarySheet.getByRole('button', { name: 'Opslaan' }).click()
+  await expect(page.locator('.toast')).toContainText('Salaris opgeslagen')
   await expect(page.getByRole('dialog')).toHaveCount(1)
+  await expect(sheet.locator('.salary-row')).toContainText('Geen salaris')
   const money = sheet.locator('.trip-money')
   await money.getByRole('button', { name: 'Fooi of inkomen toevoegen' }).click()
   await money.locator('.add-line').getByLabel('Bedrag').fill('100')

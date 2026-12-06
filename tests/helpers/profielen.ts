@@ -29,7 +29,8 @@ function tx(id: string, date: string, kind: Transaction['kind'], amount: number,
   return { id, date, kind, amount, currency, source: 'overig', ...extra, updatedAt: T, deletedAt: null }
 }
 
-const salary = (t: Trip, amount: number, currency: 'EUR' | 'USD', status: 'verwacht' | 'ontvangen', date = t.endDate!): Transaction => tx(`salaris:${t.id}`, date, 'loon', amount, currency, { tripId: t.id, status })
+// Een verwacht salaris staat op "Nog niet ontvangen" (`late`): zonder telt het na de tocht vanzelf als ontvangen.
+const salary = (t: Trip, amount: number, currency: 'EUR' | 'USD', status: 'verwacht' | 'ontvangen', date = t.endDate!): Transaction => tx(`salaris:${t.id}`, date, 'loon', amount, currency, { tripId: t.id, status, ...(status === 'verwacht' ? { late: true as const } : {}) })
 
 const account = (id: string, name: string, kind: Account['kind'], currency: 'EUR' | 'USD' = 'EUR', provider: Account['provider'] = 'overig'): Account => ({ id, name, provider, kind, currency, updatedAt: T, deletedAt: null })
 

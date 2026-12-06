@@ -4,7 +4,7 @@ import { active } from '../model/derive'
 import { finalRateFields } from '../model/rates'
 import { tripEnd } from '../model/salary'
 import type { Currency, SalaryStatus, Transaction, Trip } from '../model/types'
-import { salariesOf, salaryIncomeId, salaryStatus } from './geldmodel'
+import { salariesOf, salaryIncomeId, storedSalaryStatus } from './geldmodel'
 import { isDate } from '../basis/datum'
 import { opdrachtMet } from './opdracht'
 import type { Reader, Tx } from './tx'
@@ -110,7 +110,7 @@ export function planMoneyConversion(reader: Reader, now: string): Plan {
       // De transactie houdt het bedrag. Heeft ze al een status (het nieuwe model, bijvoorbeeld een standaardsalaris dat na
       // de update ontstond), dan blijft die. Anders komt de status van de tocht, maar een transactie met een bedrag telde
       // al overal als ontvangen geld: die blijft ontvangen (anders zou een bedrag uit verdiend verdwijnen).
-      const next: SalaryStatus = existing.status !== undefined ? salaryStatus(existing) : existing.amount > 0 ? 'ontvangen' : status
+      const next: SalaryStatus = existing.status !== undefined ? storedSalaryStatus(existing) : existing.amount > 0 ? 'ontvangen' : status
       const tx = current(existing.id)
       put({ ...tx, status: next, ...(next === 'verwacht' && typeof old.askAfter === 'string' ? { askAfter: old.askAfter } : {}), updatedAt: now })
       counts.merged++

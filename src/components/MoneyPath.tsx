@@ -238,6 +238,9 @@ export function PayoutSheet({ store, notify, onClose, org: initialOrg, preset }:
  * werkt het bestaande salaris bij of maakt het ene salaris. Verwacht, ontvangen (alleen met een bedrag, met de datum van
  * ontvangst) of geen salaris. "Standaardbedrag gebruiken" vult alleen het bedrag in.
  */
+/** In het salarisblad: de opgeslagen status, of "Nog niet ontvangen" (verwacht met `late`). */
+type SheetStatus = SalaryStatus | 'te-laat'
+
 export function TripSalarySheet({ store, trip, notify, onClose }: { store: Store; trip: Trip; notify: Notify; onClose: () => void }) {
   const settings = currentSettings(useCollection(store, 'settings.json.enc'))
   const counters = useCounters(store)
@@ -246,14 +249,19 @@ export function TripSalarySheet({ store, trip, notify, onClose }: { store: Store
   const today = todayIso()
   const existing = salaryOf(current.id, transactions)
   const def = salaryDefault(settings, current.organisation)
-  const [status, setStatus] = useState<SalaryStatus>(existing ? salaryStatus(existing) : 'verwacht')
+  // Na de tocht telt een verwacht salaris vanzelf als ontvangen op de laatste dag; "Nog niet ontvangen" houdt het open.
+  const end = tripEnd(current, useCollection(store, 'legs.json.enc'))
+  const ended = !!end && end <= today
+  const initial: SheetStatus = !existing ? 'verwacht' : existing.late === true && salaryStatus(existing, today) === 'verwacht' ? 'te-laat' : salaryStatus(existing, today)
+  const [status, setStatus] = useState<SheetStatus>(ended && initial === 'verwacht' ? 'ontvangen' : initial)
+  const choices: SheetStatus[] = ended ? ['ontvangen', 'te-laat', 'geen'] : ['verwacht', 'ontvangen', 'geen']
   const [amount, setAmount] = useState(existing && existing.amount > 0 ? amountInput(existing.amount) : !existing && def ? amountInput(def.amount) : '')
   const [currency, setCurrency] = useState<Currency>(existing?.currency ?? def?.currency ?? defaultCurrency(settings, 'salaris'))
-  const [date, setDate] = useState(existing && salaryStatus(existing) === 'ontvangen' ? existing.date : today)
+  const [date, setDate] = useState(existing && salaryStatus(existing, today) === 'ontvangen' ? existing.date : ended ? end : today)
   const [busy, setBusy] = useState(false)
   const parsed = status === 'geen' ? 0 : amount.trim() === '' ? 0 : parseAmount(amount)
   // Ontvangen kan alleen met een bedrag; verwacht mag (nog) zonder.
-  const missing = status === 'ontvangen' && !(parsed !== null && parsed > 0)
+  const missing = (status === 'ontvangen' || status === 'te-laat') && !(parsed !== null && parsed > 0)
   const valid = parsed !== null && parsed >= 0 && !missing && (status !== 'ontvangen' || !!date)
   const name = nameWithCounter(current, counters.get(current.id))
 
@@ -261,7 +269,8 @@ export function TripSalarySheet({ store, trip, notify, onClose }: { store: Store
     if (!valid || busy) return
     setBusy(true)
     try {
-      const { undo } = await salarisOpslaan(store, current.id, { amount: parsed!, currency, status, ...(status === 'ontvangen' ? { date } : {}) })
+      const stored: SalaryStatus = status === 'te-laat' ? 'verwacht' : status
+      const { undo } = await salarisOpslaan(store, current.id, { amount: parsed!, currency, status: stored, ...(status === 'te-laat' ? { late: true } : {}), ...(status === 'ontvangen' ? { date } : {}) })
       onClose()
       notify(t('salary.tripSaved'), undo)
     } finally {
@@ -275,7 +284,7 @@ export function TripSalarySheet({ store, trip, notify, onClose }: { store: Store
           het buitenste, en dat blokkeert de CSP). */}
       <div className="stack">
         <div className="segments" role="radiogroup" aria-label={t('salary.status')}>
-          {(['verwacht', 'ontvangen', 'geen'] as const).map((s) => (
+          {choices.map((s) => (
             <button key={s} type="button" role="radio" aria-checked={status === s} className={`segment${status === s ? ' active' : ''}`} onClick={() => setStatus(s)}>
               {t(`salaryStatus.${s}`)}
             </button>
@@ -320,10 +329,6 @@ export function TripSalarySheet({ store, trip, notify, onClose }: { store: Store
   )
 }
 
-/**
- * Vandaag, bij een maandelijkse uitbetaling: "Uitbetaling van (organisatie) voor (maand) ontvangen?" (zonder
- * bedragen). Ja boekt het verwachte bedrag, "Ander bedrag" opent de uitbetaling, "Nog niet" vraagt een week later.
- */
 export function PayoutQuestions({ store, notify }: { store: Store; notify: Notify }) {
   const trips = useCollection(store, 'trips.json.enc')
   const legs = useCollection(store, 'legs.json.enc')

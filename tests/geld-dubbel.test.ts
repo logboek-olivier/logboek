@@ -49,7 +49,7 @@ const salary = (tripId: string, amount = 1000): Transaction => ({
   currency: 'EUR',
   source: 'sailing-virgins',
   tripId,
-  status: 'verwacht',
+  status: 'verwacht', late: true,
   updatedAt: T0,
   deletedAt: null,
 })
@@ -79,7 +79,8 @@ describe('salaris en uitbetaling', () => {
     await put(s, 'transactions.json.enc', salary('a'))
     await Promise.all([salarisOntvangen(s, 'a', '2026-10-10', { amount: 950, currency: 'EUR' }), salarisOntvangen(s, 'a', '2026-10-10', { amount: 950, currency: 'EUR' })])
     expect(loon(s)).toHaveLength(1)
-    expect(loon(s)[0]).toMatchObject({ amount: 950, status: 'ontvangen', date: '2026-10-10' })
+    // Ontvangen telt op de laatste dag van de tocht, samen met de fooi (december 2026).
+    expect(loon(s)[0]).toMatchObject({ amount: 950, status: 'ontvangen', date: '2026-10-07' })
   })
 
   it('twee keer tegelijk dezelfde uitbetaling invoeren boekt per trip één inkomen', async () => {
