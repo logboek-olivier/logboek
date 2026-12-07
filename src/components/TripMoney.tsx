@@ -10,7 +10,8 @@ import type { MoneySum } from '../model/money-path'
 import { tripResult, type TripResult } from '../domain/geldrapport'
 import { booked } from '../domain/geldmodel'
 import { eurValue, getRates, subscribeRates } from '../model/rates'
-import type { Trip } from '../model/types'
+import type { Transaction, Trip } from '../model/types'
+import { spreadCosts, touchesSpread, tripTrueCost, type SpreadCost } from '../model/spread'
 import type { Store } from '../storage/store'
 import { Icon } from './Icon'
 import { SalaryDot, salaryAmountText, salaryStateLabel, tripSalary } from './MoneyPath'
@@ -69,6 +70,50 @@ export function TripResultLines({ result, work = true }: { result: TripResult; /
   )
 }
 
+/** Wat een verdeelde uitgave heet: de omschrijving, anders de soort. */
+export function spreadLabel(tx: Transaction): string {
+  return tx.note?.trim() || t(`costCategory.${tx.category ?? 'overig'}`)
+}
+
+/**
+ * Eigenlijke kosten van deze week (src/model/spread.ts), alleen een overzicht: het resultaat van de trip, de verdeelde
+ * uitgaven die hier betaald zijn eruit, en het aandeel van elke verdeelde uitgave waar deze week onder valt erbij.
+ */
+export function TrueCostLines({ trip, result, costs }: { trip: Trip; result: MoneySum; costs: readonly SpreadCost[] }) {
+  const view = tripTrueCost(trip, result, costs)
+  const negative = view.trueResult.eur < 0
+  const money = (amount: number, eur: number | null, currency: string) => (eur === null ? formatMoney(amount, currency) : formatMoney(eur, 'EUR'))
+  return (
+    <div className="stack-sm trip-result" data-testid="true-cost">
+      <p className="row">
+        <strong className="grow">{t('spread.trueTitle')}</strong>
+      </p>
+      <ul className="plain-list">
+        <li className="row muted small">
+          <span className="grow">{t('spread.result')}</span>
+          <span className="num">{sumText(result)}</span>
+        </li>
+        {view.paidHere.map((c) => (
+          <li key={`paid-${c.tx.id}`} className="row muted small">
+            <span className="grow">{t('spread.paidHere', { label: spreadLabel(c.tx) })}</span>
+            <span className="num">+{money(c.tx.amount, c.eur, c.tx.currency)}</span>
+          </li>
+        ))}
+        {view.shares.map((s) => (
+          <li key={`share-${s.cost.tx.id}`} className="row muted small">
+            <span className="grow">{t('spread.share', { label: spreadLabel(s.cost.tx), total: formatMoney(s.cost.tx.amount, s.cost.tx.currency), weeks: s.cost.weeks })}</span>
+            <span className="num">−{money(s.amount, s.eur, s.cost.tx.currency)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="row">
+        <strong className="grow">{t('spread.trueResult')}</strong>
+        <strong className={`num ${negative ? 'negative' : 'positive'}`}>{sumText(view.trueResult)}</strong>
+      </p>
+    </div>
+  )
+}
+
 /**
  * Inkomsten en uitgaven van de tocht (Deze trip en het tripoverzicht), verborgen tot "Toon bedragen": het resultaat van
  * de tocht, inkomsten en uitgaven, en het salaris met zijn status.
@@ -82,7 +127,10 @@ export function TripMoneySection({ store, trip, heading = 'h2' }: { store: Store
   useSyncExternalStore(subscribeRates, getRates)
   const [shown, setShown] = useState(false)
   const { salary, state } = tripSalary(trip, legs, all, todayIso())
-  if (own.length === 0) return null
+  const trips = useCollection(store, 'trips.json.enc')
+  const spread = spreadCosts(all, trips, legs, todayIso())
+  const spreadHere = touchesSpread(trip.id, spread)
+  if (own.length === 0 && !spreadHere) return null
   const real = booked(own)
   const sum = totals(real)
   const provisional = own.some((tx) => eurValue(tx)?.provisional)
@@ -100,6 +148,7 @@ export function TripMoneySection({ store, trip, heading = 'h2' }: { store: Store
       {shown ? (
         <div className="stack-sm">
           <TripResultLines result={tripResult(trip, all)} work={tripKind(trip, legs).kind === 'werk'} />
+          {spreadHere && <TrueCostLines trip={trip} result={tripResult(trip, all).result} costs={spread} />}
           <dl className="grid">
             <div className="stat">
               <dt>{t('week.income')}</dt>
@@ -127,7 +176,7 @@ export function TripMoneySection({ store, trip, heading = 'h2' }: { store: Store
       ) : (
         <p className="muted small">
           <Icon icon={ChevronRight} />
-          {[real.length > 0 ? t('week.amountsHidden', { n: real.length }) : '', salary ? t('salary.hiddenLine', { status: state === null ? t('salaryStatus.geen') : salaryStateLabel(state) }) : ''].filter(Boolean).join(' · ')}
+          {[real.length > 0 ? t('week.amountsHidden', { n: real.length }) : spreadHere ? t('spread.trueTitle') : '', salary ? t('salary.hiddenLine', { status: state === null ? t('salaryStatus.geen') : salaryStateLabel(state) }) : ''].filter(Boolean).join(' · ')}
         </p>
       )}
     </div>

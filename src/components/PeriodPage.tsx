@@ -1,3 +1,4 @@
+import { spreadCosts, touchesSpread } from '../model/spread'
 import { Eye, EyeOff, ListChecks, Pencil, Plus, Users } from 'lucide-react'
 import { useState, useSyncExternalStore } from 'react'
 import { formatDate, formatDateRange, formatMoney } from '../format'
@@ -101,7 +102,8 @@ function WaterPeriod({ store, notify, mode, onEdit, onDeleted, planOpen = false,
   // deelnemer of student, of al een planning); anders is de Lesweek genoeg.
   const hasCourses = people.some((p) => p.curriculumId) || tripStudents.some((st) => st.curriculumId)
   const Heading = mode === 'page' ? 'h2' : 'h3'
-  const hasMoney = transactions.some((tx) => tx.deletedAt === null && tx.tripId === trip.id)
+  // Ook een week zonder eigen geld die onder een verdeelde uitgave valt, heeft een geldblok (de eigenlijke kosten).
+  const hasMoney = transactions.some((tx) => tx.deletedAt === null && tx.tripId === trip.id) || touchesSpread(trip.id, spreadCosts(transactions, trips, legs, today))
 
   return (
     <div className="stack-lg period-page">

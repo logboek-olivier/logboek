@@ -51,6 +51,8 @@ export const UPGRADE_SAMPLES: Record<string, Record<string, unknown>[]> = {
     { id: 'upg-tx-payout', date: '2026-10-25', kind: 'loon', amount: 900, currency: 'EUR', source: 'yacht-week', tripId: 'upg-trip-1', payoutId: 'upg-payout-1', updatedAt: T, deletedAt: null },
     // Periodemodel (PR 2): opleiding is een investering met een soort; verblijf hangt aan een periode aan land.
     { id: 'upg-tx-opleiding', date: '2026-06-02', kind: 'investering', amount: 450, currency: 'EUR', source: 'overig', category: 'opleiding', tripId: 'upg-stay-thuis', note: 'Nepcursus', updatedAt: T, deletedAt: null },
+    // Schrijfversie 18: een uitgave verdeeld over weken (alleen overzicht).
+    { id: 'upg-tx-verdeeld', date: '2026-06-03', kind: 'kosten', amount: 750, currency: 'USD', source: 'overig', category: 'overig', tripId: 'upg-stay-thuis', note: 'Nepverzekering', spread: { from: '2026-06-01', to: '2027-05-31' }, updatedAt: T, deletedAt: null },
     { id: 'upg-tx-verblijf', date: '2026-06-06', kind: 'kosten', amount: 80, currency: 'EUR', source: 'overig', category: 'verblijf', tripId: 'upg-stay-reis', updatedAt: T, deletedAt: null },
     // Periodemodel (PR 3): een vaste last van een voorbije maand, geboekt als echte uitgave (vast id per maand).
     { id: 'vast:upg-fixed-1:2026-09', date: '2026-09-30', kind: 'kosten', amount: 20, amountEur: 20, currency: 'EUR', source: 'overig', category: 'overig', note: 'Nepabonnement', fixedCostId: 'upg-fixed-1', updatedAt: T, deletedAt: null },

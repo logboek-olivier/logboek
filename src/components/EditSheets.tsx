@@ -2,6 +2,8 @@ import { linkOf, type MoneyLink } from '../domain/geldmodel'
 import { TripPickerField } from './TripPicker'
 import { sourceForOrganisation } from '../basis/organisatie'
 import { BelongsTo, useBelongsTo } from './BelongsTo'
+import { SpreadFields, draftFromSpread, spreadFromDraft, type SpreadDraft } from './SpreadFields'
+import { canSpread } from '../model/spread'
 import { expenseCategory, kindForCategory, sourceOnSave } from '../model/expenses'
 import { placeLeg } from '../model/leg-trip'
 import { PlacementHint } from './PlacementHint'
@@ -66,6 +68,10 @@ export function TransactionSheet({
   // Een oude investering zonder soort: geen gok, Olivier kiest zelf (anders blijft hij zonder soort, in Nakijken).
   const [category, setCategory] = useState<CostCategory | null>(expenseCategory(tx))
   const belongs = useBelongsTo(store, date || tx.date, category ?? 'overig', tx.tripId, true, !!tx.personal && !tx.tripId)
+  // Verdelen over weken (alleen overzicht): bij een gewone uitgave, niet bij een declaratie of een geboekte vaste last.
+  const spreadable = expense && canSpread(tx)
+  const [spreadDraft, setSpreadDraft] = useState<SpreadDraft>(() => draftFromSpread(tx.spread, tx.date, store.get('trips.json.enc').find((x) => x.id === tx.tripId)))
+  const spreadValue = spreadable ? spreadFromDraft(spreadDraft) : null
   const trips = active(store.get('trips.json.enc')).sort((a, b) => ((a.startDate ?? '') < (b.startDate ?? '') ? 1 : -1))
   const [busy, setBusy] = useState(false)
   // Fooi: van wie, achteraf te wijzigen; een andere trip begint weer bij onbekend.
@@ -79,7 +85,7 @@ export function TransactionSheet({
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (parsed === null || parsedReceived === null || !date || busy) return
+    if (parsed === null || parsedReceived === null || !date || busy || spreadValue === undefined) return
     setBusy(true)
     try {
       // Een declaratie volgt zijn declaratie: daar wijzigt "Hoort bij" niets (de trip staat in de declaratie).
@@ -94,6 +100,7 @@ export function TransactionSheet({
         // Zonder deelnemers in beeld (de trip is weg) blijft van wie de fooi kwam zoals het was.
         tipFrom: people.length > 0 ? (tipFromDraft(draft, people) ?? null) : undefined,
         category: expense ? (category ?? undefined) : null,
+        ...(spreadable ? { spread: spreadValue } : {}),
       }
       if (expense && !tx.claimId) await uitgaveBewerken(store, tx, belongs.current, patch)
       else {
@@ -210,8 +217,9 @@ export function TransactionSheet({
           {t('field.description')}
           <input type="text" autoComplete="off" value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
+        {spreadable && <SpreadFields store={store} value={spreadDraft} onChange={setSpreadDraft} amount={parsed} currency={currency} />}
         <div className="sheet-actions">
-          <button className="btn primary" type="submit" disabled={parsed === null || parsedReceived === null || !date || busy}>
+          <button className="btn primary" type="submit" disabled={parsed === null || parsedReceived === null || !date || busy || spreadValue === undefined}>
             {t('common.save')}
           </button>
           <button className="btn danger" type="button" disabled={busy} onClick={() => void remove()}>

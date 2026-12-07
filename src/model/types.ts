@@ -409,10 +409,25 @@ export interface Transaction extends SyncRecord {
    */
   personal?: boolean
   /**
+   * Schrijfversie 18: alleen bij een uitgave, over welke weken hij in het overzicht "Eigenlijke kosten" verdeeld wordt
+   * (src/model/spread.ts). Verandert niets aan waar de uitgave staat of meetelt.
+   */
+  spread?: Spread
+  /**
    * Eén uitbetaling van een organisatie voor meerdere trips ("SV betaalde € X op <datum>"): per trip een eigen
    * inkomen (naar verhouding van het verwachte salaris), met hetzelfde payoutId.
    */
   payoutId?: string
+}
+
+/**
+ * Een uitgave verdelen over weken, alleen als overzicht: met een organisatie over de werkweken bij die organisatie,
+ * zonder over alle weken op het water; die beginnen op of na `from` (en op of voor `to`). Gedaan en gepland tellen mee.
+ */
+export interface Spread {
+  org?: string
+  from: string
+  to?: string
 }
 
 export type AddTab = 'trip' | 'dag' | 'inkomsten' | 'uitgave' | 'skill' | 'declaratie'

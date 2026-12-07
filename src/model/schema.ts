@@ -73,7 +73,8 @@ export const SCHEMA_VERSION = 10
 // hij elke maand rekenen, en een privé-uitgave als geld zonder periode zien.
 // 17: het salaris telt vanzelf als ontvangen op de laatste dag van de tocht; een oudere build zou het als nog te ontvangen
 // tellen en "Nog niet ontvangen" (`late`) bij het opslaan weggooien.
-export const WRITER_VERSION = 17
+// 18: kosten verdelen over weken (`spread` op een uitgave); een oudere build zou het veld bij het bewerken weggooien.
+export const WRITER_VERSION = 18
 
 let writer = WRITER_VERSION
 
