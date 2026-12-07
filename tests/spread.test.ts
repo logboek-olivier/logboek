@@ -1,0 +1,160 @@
+import 'fake-indexeddb/auto'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { canSpread, spreadCosts, spreadWeeks, tripTrueCost, validSpread } from '../src/model/spread'
+import { emptySum } from '../src/model/money-path'
+import type { Transaction, Trip } from '../src/model/types'
+import { uitgaveBewerken, uitgaveToevoegen } from '../src/domain/geld'
+import { tripResult } from '../src/domain/geldrapport'
+import { GithubClient } from '../src/storage/github'
+import { openLogboekDb } from '../src/storage/idb'
+import { Store } from '../src/storage/store'
+import { FakeGithub } from './helpers/fake-github'
+import { put, putMany } from './helpers/schrijf'
+
+// Kosten verdelen over weken (src/model/spread.ts): alleen een overzicht. De uitgave blijft waar hij betaald is; per
+// week staat het aandeel, uitgerekend over alle weken (gedaan en gepland), dus kleiner naarmate er weken bij komen.
+// Alle namen en bedragen zijn verzonnen.
+
+const NOW = '2026-12-07T10:00:00.000Z'
+const TODAY = '2026-12-07'
+
+const week = (id: string, startDate: string, extra: Partial<Trip> = {}): Trip => {
+  const [y, m, d] = startDate.split('-').map(Number)
+  const end = new Date(Date.UTC(y!, m! - 1, d! + 6)).toISOString().slice(0, 10)
+  return { id, name: `Nepweek ${id}`, kind: 'werk', type: 'training-geven', organisation: 'sailing-virgins', startDate, endDate: end, updatedAt: NOW, deletedAt: null, ...extra }
+}
+
+/** n weken achter elkaar vanaf een maandag. */
+function weeks(prefix: string, first: string, n: number, extra: Partial<Trip> = {}): Trip[] {
+  const out: Trip[] = []
+  const [y, m, d] = first.split('-').map(Number)
+  for (let i = 0; i < n; i++) out.push(week(`${prefix}${i + 1}`, new Date(Date.UTC(y!, m! - 1, d! + 7 * i)).toISOString().slice(0, 10), extra))
+  return out
+}
+
+const expense = (id: string, amount: number, extra: Partial<Transaction> = {}): Transaction => ({
+  id,
+  date: '2026-10-01',
+  kind: 'investering',
+  amount,
+  currency: 'EUR',
+  source: 'overig',
+  category: 'opleiding',
+  updatedAt: NOW,
+  deletedAt: null,
+  ...extra,
+})
+
+describe('verdelen over weken', () => {
+  it('verzekering: $750 over 15 weken is $50 per week, over 30 weken $25', () => {
+    const insurance = expense('verz', 750, { currency: 'USD', amountEur: 700, kind: 'kosten', category: 'overig', note: 'Nepverzekering', spread: { from: '2026-10-01', to: '2027-09-30' } })
+    const first = weeks('a', '2026-10-05', 15)
+    const [now] = spreadCosts([insurance], first, [], TODAY)
+    expect(now).toMatchObject({ weeks: 15, perWeek: 50 })
+    const more = [...first, ...weeks('b', '2027-03-01', 15)]
+    const [later] = spreadCosts([insurance], more, [], TODAY)
+    expect(later).toMatchObject({ weeks: 30, perWeek: 25 })
+    // Gedaan en gepland tellen allebei mee.
+    expect(later!.weeksDone).toBe(10)
+  })
+
+  it('met een organisatie alleen de werkweken van die organisatie; zonder alle weken op het water', () => {
+    const trips = [
+      ...weeks('sv', '2026-11-02', 3),
+      week('yw', '2026-12-14', { organisation: 'yacht-week', type: 'skipper-charter' }),
+      week('training', '2026-10-05', { kind: 'training', type: 'zelf-trainen' }),
+      week('plezier', '2027-01-04', { kind: 'plezier', type: 'zelf-cruisen', organisation: undefined }),
+      week('weg', '2026-11-30', { deletedAt: NOW }),
+      week('ervoor', '2026-09-07'),
+    ]
+    expect(spreadWeeks({ org: 'sailing-virgins', from: '2026-10-01' }, trips, [], TODAY).map((w) => w.trip.id)).toEqual(['sv1', 'sv2', 'sv3'])
+    expect(spreadWeeks({ from: '2026-10-01' }, trips, [], TODAY).map((w) => w.trip.id)).toEqual(['training', 'sv1', 'sv2', 'sv3', 'yw', 'plezier'])
+    expect(spreadWeeks({ from: '2026-10-01', to: '2026-11-15' }, trips, [], TODAY).map((w) => w.trip.id)).toEqual(['training', 'sv1', 'sv2'])
+  })
+
+  it('een trip van twee weken telt als twee weken en krijgt een dubbel aandeel', () => {
+    const trips = [week('kort', '2026-11-02'), { ...week('lang', '2026-11-16'), endDate: '2026-11-29' }]
+    const cost = expense('vlucht', 300, { kind: 'kosten', category: 'vervoer', spread: { org: 'sailing-virgins', from: '2026-11-01', to: '2026-11-30' } })
+    const costs = spreadCosts([cost], trips, [], TODAY)
+    expect(costs[0]).toMatchObject({ weeks: 3, perWeek: 100 })
+    expect(tripTrueCost(trips[1]!, emptySum(), costs).shares[0]).toMatchObject({ weeks: 2, amount: 200, eur: 200 })
+  })
+
+  it('eigenlijk resultaat: de verdeelde uitgave gaat eruit waar hij betaald is en komt per week terug; samen precies het bedrag', () => {
+    const training = week('training', '2026-10-05', { kind: 'training', type: 'zelf-trainen' })
+    const sv = weeks('sv', '2026-10-19', 4)
+    const trips = [training, ...sv]
+    const paid = expense('cursus', 2500, { tripId: 'training', spread: { org: 'sailing-virgins', from: '2026-10-12' } })
+    const salary: Transaction = { id: 'salaris:sv1', date: '2026-10-25', kind: 'loon', amount: 1000, currency: 'EUR', source: 'sailing-virgins', tripId: 'sv1', status: 'ontvangen', updatedAt: NOW, deletedAt: null }
+    const all = [paid, salary]
+    const costs = spreadCosts(all, trips, [], TODAY)
+    // De trainingsweek staat gewoon in de min; in het overzicht gaat de uitgave eruit.
+    const trainingView = tripTrueCost(training, tripResult(training, all).result, costs)
+    expect(tripResult(training, all).result.eur).toBe(-2500)
+    expect(trainingView.trueResult.eur).toBe(0)
+    // Elke week bij Sailing Virgins: een kwart.
+    const firstView = tripTrueCost(sv[0]!, tripResult(sv[0]!, all).result, costs)
+    expect(firstView.shares.map((s) => s.eur)).toEqual([625])
+    expect(firstView.trueResult.eur).toBe(375)
+    // De som van alle eigenlijke resultaten is gelijk aan de som van de echte resultaten.
+    const real = trips.reduce((n, trip) => n + tripResult(trip, all).result.eur, 0)
+    const actual = trips.reduce((n, trip) => n + tripTrueCost(trip, tripResult(trip, all).result, costs).trueResult.eur, 0)
+    expect(actual).toBeCloseTo(real, 2)
+  })
+
+  it('zonder koers: het aandeel staat in de eigen valuta, nooit omgerekend', () => {
+    const cost = expense('verz', 600, { currency: 'USD', kind: 'kosten', spread: { from: '2026-11-01' } })
+    const trips = weeks('w', '2026-11-02', 3)
+    const view = tripTrueCost(trips[0]!, emptySum(), spreadCosts([cost], trips, [], TODAY))
+    expect(view.shares[0]).toMatchObject({ amount: 200, eur: null })
+    expect(view.trueResult).toEqual({ eur: 0, other: { USD: -200 } })
+  })
+
+  it('nooit bij een declaratie of een geboekte vaste last, of met een einddatum vóór het begin', () => {
+    expect(canSpread({ kind: 'kosten', claimId: 'c1' })).toBe(false)
+    expect(canSpread({ kind: 'kosten', fixedCostId: 'f1' })).toBe(false)
+    expect(canSpread({ kind: 'fooi' })).toBe(false)
+    expect(canSpread({ kind: 'investering' })).toBe(true)
+    expect(validSpread({ from: '2026-10-01', to: '2026-09-30' })).toBe(false)
+    expect(validSpread({ from: 'gisteren' })).toBe(false)
+    const claim = expense('decl', 100, { claimId: 'c1', spread: { from: '2026-10-01' } })
+    expect(spreadCosts([claim], weeks('w', '2026-11-02', 2), [], TODAY)).toEqual([])
+  })
+})
+
+describe('opslaan', () => {
+  let masterKey: CryptoKey
+  let counter = 0
+  beforeAll(async () => {
+    masterKey = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+  })
+  async function device() {
+    return Store.open(await openLogboekDb(`logboek-spread-${++counter}`), masterKey, new GithubClient('github_pat_SPREAD_0123456789abcdefghijklmnopqrstuvwxyz', new FakeGithub().fetch))
+  }
+
+  it('toevoegen met een verdeling, bewerken laat hem staan, null haalt hem weg; de uitgave blijft bij haar periode', async () => {
+    const store = await device()
+    const trips = [week('training', '2026-10-05', { kind: 'training', type: 'zelf-trainen' }), ...weeks('sv', '2026-10-19', 2)]
+    await putMany(store, 'trips.json.enc', trips)
+    const { result } = await uitgaveToevoegen(
+      store,
+      { kind: 'zonder', keep: 'training' },
+      { date: '2026-10-06', kind: 'investering', amount: 2500, currency: 'EUR', category: 'opleiding', spread: { org: 'sailing-virgins', from: '2026-10-12' } },
+      {},
+    )
+    expect(result).toMatchObject({ tripId: 'training', spread: { org: 'sailing-virgins', from: '2026-10-12' } })
+    const saved = store.list('transactions.json.enc').find((x) => x.id === result.id)!
+    await uitgaveBewerken(store, saved, { kind: 'zonder', keep: 'training' }, { date: saved.date, kind: 'investering', amount: 2400, currency: 'EUR', category: 'opleiding' })
+    expect(store.list('transactions.json.enc').find((x) => x.id === result.id)).toMatchObject({ amount: 2400, tripId: 'training', spread: { org: 'sailing-virgins' } })
+    const again = store.list('transactions.json.enc').find((x) => x.id === result.id)!
+    await uitgaveBewerken(store, again, { kind: 'zonder', keep: 'training' }, { date: again.date, kind: 'investering', amount: 2400, currency: 'EUR', category: 'opleiding', spread: null })
+    expect(store.list('transactions.json.enc').find((x) => x.id === result.id)!.spread).toBeUndefined()
+  })
+
+  it('een verdeling op een uitgave verandert niets aan de echte totalen', async () => {
+    const store = await device()
+    await put(store, 'trips.json.enc', week('sv1', '2026-10-19'))
+    await put(store, 'transactions.json.enc', expense('vlucht', 900, { kind: 'kosten', category: 'vervoer', tripId: 'sv1', spread: { from: '2026-10-01' } }))
+    expect(tripResult({ id: 'sv1' }, store.list('transactions.json.enc')).result.eur).toBe(-900)
+  })
+})

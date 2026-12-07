@@ -16,6 +16,7 @@ import { plannedFor } from '../model/routes'
 import { estimateWater, type WaterEstimate } from '../model/estimate'
 import { kindLabel, roleLabel } from '../i18n/labels'
 import { BelongsTo, useBelongsTo, usePeriods } from '../components/BelongsTo'
+import { SpreadFields, draftFromSpread, spreadFromDraft, type SpreadDraft } from '../components/SpreadFields'
 import { kindForCategory } from '../model/expenses'
 import { useCollection } from '../components/useCollection'
 import { defaultTripName } from '../model/trip-name'
@@ -311,10 +312,14 @@ export function CostForm({ store, onDone, tripId: preset }: { store: Store; onDo
   const [busy, setBusy] = useState(false)
   const parsed = parseAmount(amount)
   const belongs = useBelongsTo(store, date || todayIso(), category, preset)
+  // Verdelen over weken (alleen overzicht, src/model/spread.ts); vanaf volgt de datum tot Olivier hem zelf kiest.
+  const [spreadDraft, setSpreadDraft] = useState<SpreadDraft>(() => draftFromSpread(undefined, date, preset ? store.get('trips.json.enc').find((x) => x.id === preset) : undefined))
+  const [fromTouched, setFromTouched] = useState(false)
+  const spreadValue = spreadFromDraft(fromTouched ? spreadDraft : { ...spreadDraft, from: date })
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (parsed === null || busy || !date) return
+    if (parsed === null || busy || !date || spreadValue === undefined) return
     setBusy(true)
     try {
       // Een uitgave zonder periode bestaat niet: zo nodig eerst de periode thuis of vrij op die dag.
@@ -322,7 +327,7 @@ export function CostForm({ store, onDone, tripId: preset }: { store: Store; onDo
       await uitgaveToevoegen(
         store,
         belongs.current,
-        { date, kind, amount: parsed, currency, ...(note.trim() ? { note: note.trim() } : {}), category },
+        { date, kind, amount: parsed, currency, ...(note.trim() ? { note: note.trim() } : {}), category, ...(spreadValue ? { spread: spreadValue } : {}) },
         { lastCostKind: kind === 'investering' ? 'investering' : 'kosten', lastCostCategory: category },
       )
       confirmVibration()
@@ -375,7 +380,17 @@ export function CostForm({ store, onDone, tripId: preset }: { store: Store; onDo
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       </label>
       <BelongsTo store={store} options={belongs.options} value={belongs.key} onChange={belongs.choose} />
-      <button className="btn primary" type="submit" disabled={parsed === null || !date || busy}>
+      <SpreadFields
+        store={store}
+        value={fromTouched ? spreadDraft : { ...spreadDraft, from: date }}
+        onChange={(next) => {
+          if (next.from !== date) setFromTouched(true)
+          setSpreadDraft(next)
+        }}
+        amount={parsed}
+        currency={currency}
+      />
+      <button className="btn primary" type="submit" disabled={parsed === null || !date || busy || spreadValue === undefined}>
         {t('common.save')}
       </button>
     </form>

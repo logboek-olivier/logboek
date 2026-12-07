@@ -3,7 +3,8 @@ import { scrubbedCareer } from './career'
 import { tripForDate } from './derive'
 import { scrubbedDocument } from './documents'
 import { finalRateFields } from './rates'
-import type { CareerRecord, Claim, CollectionPath, Collections, Goal, Leg, Reminder, Session, Skill, SyncRecord, TipFrom, CostCategory, Season, Transaction, Trip, VaultDocument, WeekClosing } from './types'
+import { canSpread } from './spread'
+import type { CareerRecord, Claim, CollectionPath, Collections, Goal, Leg, Reminder, Session, Skill, SyncRecord, TipFrom, CostCategory, Season, Spread, Transaction, Trip, VaultDocument, WeekClosing } from './types'
 import { round2 } from '../basis/bedrag'
 
 // Bewerken en verwijderen, in de transactie van een opdracht (src/domain). Verwijderen is een tombstone; ongedaan maken
@@ -97,11 +98,13 @@ export type TransactionPatch = Pick<Transaction, 'date' | 'kind' | 'amount' | 'c
   category?: CostCategory | null
   /** Privé-uitgave (bij geen periode); ontbreekt het, dan blijft het zoals het was. */
   personal?: boolean
+  /** Verdelen over weken (alleen overzicht); null = niet verdelen; ontbreekt het, dan blijft het zoals het was. */
+  spread?: Spread | null
 }
 
 /** Werkt een transactie bij; amountEur volgt uit valuta en datum, de trip uit de keuze of anders de datum. */
 export async function updateTransaction(store: Tx, tx: Transaction, patch: TransactionPatch): Promise<void> {
-  const { tripId: chosenTrip, season, tipFrom, category, personal, ...fields } = patch
+  const { tripId: chosenTrip, season, tipFrom, category, personal, spread, ...fields } = patch
   const next: Transaction = { ...tx, ...fields, amount: round2(patch.amount), updatedAt: store.now }
   if (tipFrom) next.tipFrom = tipFrom
   if (category) next.category = category
@@ -133,6 +136,9 @@ export async function updateTransaction(store: Tx, tx: Transaction, patch: Trans
   // Tocht óf seizoen óf niets: een tocht gaat voor.
   if (season) next.season = season
   if (season === null || next.tripId) delete next.season
+  if (spread) next.spread = spread
+  // Verdelen kan alleen bij een gewone uitgave (niet een declaratie of een geboekte vaste last).
+  if (spread === null || !canSpread(next)) delete next.spread
   // De status hoort alleen bij loon; een ander soort inkomen is altijd echt geld.
   if (next.kind !== 'loon') {
     delete next.status

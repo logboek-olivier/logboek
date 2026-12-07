@@ -464,6 +464,7 @@ test('upgrade: vorige release → deze release in dezelfde opslag → schoon app
     // Geen contant of gestort meer; het deel van de uitbetaling blijft een ontvangen loon.
     expect(transactions.filter((tx) => 'tipVia' in tx || 'depositedAt' in tx)).toEqual([])
     expect(transactions.find((tx) => tx.id === 'upg-tx-payout')).toMatchObject({ payoutId: 'upg-payout-1', amount: 900, deletedAt: null })
+    expect(transactions.find((tx) => tx.id === 'upg-tx-verdeeld')).toMatchObject({ spread: { from: '2026-06-01', to: '2027-05-31' }, amount: 750 })
     const settings = await decryptRecords(key, 'settings.json.enc', Uint8Array.from(Buffer.from(github.files.get('settings.json.enc')!.content, 'base64')))
     expect(settings.find((s) => s.id === 'settings')).toMatchObject({
       orgFirst: { 'sailing-virgins': 3, 'yacht-week': 10 },

@@ -14,6 +14,7 @@ import { ExpectedTips } from '../components/ExpectedTips'
 import { costsDrill, incomeDrill, investmentDrill, organisationDrill, reimbursedDrill, resultDrill } from '../domain/doorklik'
 import { CostsSection } from '../components/Costs'
 import { ActualCostsSection } from '../components/ActualCosts'
+import { SpreadCostsSection } from '../components/SpreadCosts'
 import { ClaimsSection } from '../components/Claims'
 import { TaxYearSection } from '../components/TaxYear'
 import { Empty } from '../components/Empty'
@@ -180,6 +181,7 @@ function MoneyContent({ store, notify, onAdd }: { store: Store; notify: Notify; 
       )}
       {view === 'werkelijk' && <PositionAndForecast store={store} notify={notify} part="werkelijk" period={period} />}
       {view === 'werkelijk' && <ActualCostsSection store={store} period={period} onDrill={setDrill} />}
+      {view === 'werkelijk' && <SpreadCostsSection store={store} />}
       {view === 'werkelijk' && <ClaimsSection store={store} notify={notify} />}
       {view === 'werkelijk' && everything.length === 0 && <MoneyPathSection store={store} notify={notify} />}
       {view === 'werkelijk' && everything.length > 0 && (
