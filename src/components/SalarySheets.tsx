@@ -4,7 +4,7 @@ import { t } from '../i18n'
 import { nameWithCounter } from '../model/counters'
 import { salaryQuestions } from '../model/salary'
 import { salaryOf } from '../domain/geldmodel'
-import { asksPerTrip, payoutRule } from '../model/money-path'
+import { payoutRule } from '../model/money-path'
 import { currentSettings } from '../model/settings'
 import { CURRENCIES, type Currency, type Organisation, type PayoutRule, type SalaryDefault, type Trip } from '../model/types'
 import type { Store } from '../storage/store'
@@ -156,15 +156,13 @@ export function SalaryQuestions({ store, notify }: { store: Store; notify: Notif
   const trips = useCollection(store, 'trips.json.enc')
   const legs = useCollection(store, 'legs.json.enc')
   const transactions = useCollection(store, 'transactions.json.enc')
-  const settings = currentSettings(useCollection(store, 'settings.json.enc'))
   const counters = useCounters(store)
   const [other, setOther] = useState<Trip | null>(null)
   // Eén tik tegelijk: een tweede tik voordat het scherm bijgewerkt is, boekt het salaris niet nog eens.
   const [busy, setBusy] = useState(false)
-  // Een organisatie die maandelijks uitbetaalt, krijgt één vraag per uitbetaling (PayoutQuestions), niet per trip.
+  // Alleen een salaris dat Olivier zelf op "Nog niet ontvangen" zette; anders telt het vanzelf op de laatste dag.
   const questions = salaryQuestions(trips, legs, todayIso(), transactions)
     .map((q) => q.trip)
-    .filter((x) => asksPerTrip(settings, x))
     .slice(0, 3)
   if (questions.length === 0 && !other) return null
   return (

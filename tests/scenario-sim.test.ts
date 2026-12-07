@@ -125,7 +125,7 @@ describe('voorstel uit eerdere weken', () => {
     const tx = (id: string, date: string, kind: Transaction['kind'], amount: number, extra: Partial<Transaction> = {}): Transaction => ({ id, date, kind, amount, currency: 'EUR', source: 'overig', updatedAt: T, deletedAt: null, ...extra })
     const list = [
       tx('l', '2026-10-20', 'loon', 1200, { tripId: 'trip-a' }),
-      tx('v', '2026-10-21', 'loon', 999, { status: 'verwacht' }),
+      tx('v', '2026-10-21', 'loon', 999, { status: 'verwacht', late: true }),
       tx('f', '2026-10-22', 'fooi', 600, { tripId: 'trip-b' }),
       tx('k', '2026-10-23', 'kosten', 240),
       tx('d', '2026-10-24', 'kosten', 100, { claimId: 'c' }),

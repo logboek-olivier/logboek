@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { geldToevoegen } from '../src/domain/geld'
-import { booked } from '../src/domain/geldmodel'
+import { booked, salaryStatus } from '../src/domain/geldmodel'
 import { geldOmzetten } from '../src/domain/geld-omzetten'
 import { perOrganisation, tipReports, toCheck, transactionList, tripResult, yearOverview, type ReportPeriod } from '../src/domain/geldrapport'
 import { aantalGastenZetten } from '../src/domain/trips'
@@ -47,7 +47,7 @@ describe('geldrapporten uit dezelfde transacties', () => {
     let total = 0
     for (const [y, expected] of [
       [2025, 3620],
-      [2026, 4990],
+      [2026, 6190],
     ] as const) {
       const list = transactionList(all, year(y))
       const orgs = perOrganisation(all, trips, year(y))
@@ -62,7 +62,7 @@ describe('geldrapporten uit dezelfde transacties', () => {
     }
     // Zonder periode: alles samen, en de transactielijst heeft geen verwacht salaris of "geen salaris".
     expect(earnedOf(transactionList(all))).toBe(total)
-    expect(transactionList(all).some((tx) => tx.kind === 'loon' && (tx.status === 'verwacht' || tx.status === 'geen'))).toBe(false)
+    expect(transactionList(all).some((tx) => tx.kind === 'loon' && (salaryStatus(tx) === 'verwacht' || tx.status === 'geen'))).toBe(false)
     expect(totals(booked(all)).incomeEur).toBe(total)
   })
 

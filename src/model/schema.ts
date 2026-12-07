@@ -71,7 +71,9 @@ export const SCHEMA_VERSION = 10
 // 16: de lesweek. Een oudere build bouwt de deelnemers bij het opslaan van een trip opnieuw op en zou de cursussen van
 // een student weggooien, en kent de afgevinkte blokken en de weekplanning niet; een jaarlijkse vaste last zou
 // hij elke maand rekenen, en een privé-uitgave als geld zonder periode zien.
-export const WRITER_VERSION = 16
+// 17: het salaris telt vanzelf als ontvangen op de laatste dag van de tocht; een oudere build zou het als nog te ontvangen
+// tellen en "Nog niet ontvangen" (`late`) bij het opslaan weggooien.
+export const WRITER_VERSION = 17
 
 let writer = WRITER_VERSION
 

@@ -212,7 +212,7 @@ export function positionAt(input: PositionInput, date: string): Position {
   const tripById = new Map(active(trips).map((x) => [x.id, x]))
   for (const tx of active(transactions)) {
     if (tx.kind !== 'loon' || !tx.tripId || !(tx.amount > 0)) continue
-    const status = salaryStatus(tx)
+    const status = salaryStatus(tx, date)
     if (status === 'geen' || (status === 'ontvangen' && tx.date <= date)) continue
     const trip = tripById.get(tx.tripId)
     const end = trip ? tripEnd(trip, legs) : ''

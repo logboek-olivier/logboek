@@ -360,6 +360,8 @@ test('6. geld: eigen organisatie, salaris, fooi in dollars, uitgave, eerder seiz
   const salary = page.getByRole('dialog').last()
   await shot(page, '51-salarisblad')
   await salary.getByLabel('Salaris (bedrag)').fill('1000')
+  // Voorbij: standaard ontvangen op de laatste dag (december 2026).
+  await expect(salary.getByRole('radio', { name: 'Ontvangen', exact: true })).toHaveAttribute('aria-checked', 'true')
   await salary.getByRole('button', { name: 'Opslaan' }).click()
   await expect(toast).toContainText('Salaris opgeslagen')
   await expect(toast).toHaveCount(0, { timeout: 15_000 })
@@ -367,12 +369,9 @@ test('6. geld: eigen organisatie, salaris, fooi in dollars, uitgave, eerder seiz
   await page.getByRole('dialog').getByRole('button', { name: 'Sluiten', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
-  // Vandaag vraagt of het salaris van de voorbije trip binnen is (zonder bedrag).
+  // Vandaag vraagt niet of het salaris binnen is: het telt op de laatste dag van de tocht.
   await page.getByRole('navigation').getByRole('button', { name: 'Vandaag', exact: true }).click()
-  await expect(page.getByRole('main')).toContainText(/Salaris van .*Nepweek voorbij ontvangen\?/)
-  await shot(page, '52-vandaag-salarisvraag')
-  await page.getByRole('button', { name: 'Ja', exact: true }).click()
-  await expect(toast).toHaveCount(0, { timeout: 15_000 })
+  await expect(page.getByRole('main')).not.toContainText(/Salaris van .*Nepweek voorbij ontvangen\?/)
 
   // Een fooi in dollars (de koers is 1,25 in de nagebootste rates.json) en een uitgave.
   await page.getByRole('navigation').getByRole('button', { name: 'Toevoegen', exact: true }).click()

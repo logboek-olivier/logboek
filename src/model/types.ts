@@ -387,6 +387,11 @@ export interface Transaction extends SyncRecord {
   status?: SalaryStatus
   /** Alleen bij een verwacht salaris: na "Nog niet" vraagt Vandaag pas vanaf deze datum (jjjj-mm-dd) opnieuw. */
   askAfter?: string
+  /**
+   * Alleen bij een verwacht salaris: "Nog niet ontvangen" (december 2026). Zonder dit veld telt een verwacht salaris vanaf
+   * zijn datum (de laatste dag van de tocht) als ontvangen (salaryStatus in src/domain/geldmodel.ts).
+   */
+  late?: true
   /** Gekoppeld aan een eerder seizoen in plaats van een tocht (nooit allebei). */
   season?: Season
   /** Alleen bij kosten: vervoer, eten en drinken of overig (ontbreekt = overig). */

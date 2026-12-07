@@ -28,7 +28,7 @@ async function store(): Promise<Store> {
 
 const account: Account = { id: 'asn', name: 'Nep ASN', provider: 'asn', kind: 'betaal', currency: 'EUR', updatedAt: T0, deletedAt: null }
 const trip = (id: string): Trip => ({ id, name: `Nep ${id}`, organisation: 'sailing-virgins', startDate: '2026-10-01', endDate: '2026-10-07', updatedAt: T0, deletedAt: null })
-const salary = (tripId: string, extra: Partial<Transaction> = {}): Transaction => ({ id: `salaris:${tripId}`, date: '2026-10-07', kind: 'loon', amount: 1000, currency: 'EUR', source: 'sailing-virgins', tripId, status: 'verwacht', updatedAt: T0, deletedAt: null, ...extra })
+const salary = (tripId: string, extra: Partial<Transaction> = {}): Transaction => ({ id: `salaris:${tripId}`, date: '2026-10-07', kind: 'loon', amount: 1000, currency: 'EUR', source: 'sailing-virgins', tripId, status: 'verwacht', late: true, updatedAt: T0, deletedAt: null, ...extra })
 const tip: Transaction = { id: 'c', date: '2026-11-02', kind: 'fooi', amount: 60, currency: 'EUR', source: 'sailing-virgins', updatedAt: T0, deletedAt: null }
 const loon = (s: Store) => s.list('transactions.json.enc').filter((tx) => tx.kind === 'loon')
 

@@ -10,6 +10,8 @@ export const UPGRADE_SAMPLES: Record<string, Record<string, unknown>[]> = {
     // Aangemaakt via Toevoegen → Dag: de datums volgen de dagen.
     { id: 'upg-trip-dag', name: 'Nepdag upgrade', startDate: '2026-10-12', endDate: '2026-10-12', datesFromDays: true, updatedAt: T, deletedAt: null },
     // Salaris per trip (eigen bedrag, verwacht): na de einddatum vraagt Vandaag of het ontvangen is.
+    // Salaris "Nog niet ontvangen" (december 2026, schrijfversie 17): alleen dan vraagt Vandaag of het binnen is.
+    { id: 'upg-trip-laat', name: 'Nepsalaris te laat', organisation: 'yacht-week', startDate: '2026-09-05', endDate: '2026-09-11', updatedAt: T, deletedAt: null },
     { id: 'upg-trip-salaris', name: 'Nepsalaris upgrade', organisation: 'sailing-virgins', startDate: '2026-10-01', endDate: '2026-10-07', salary: { amount: 1200, currency: 'EUR', status: 'verwacht', source: 'eigen' }, updatedAt: T, deletedAt: null },
     // "Geen salaris" (status geen, bedrag 0): telt nergens mee.
     { id: 'upg-trip-geen-salaris', name: 'Nep geen salaris', organisation: 'yacht-week', startDate: '2026-08-01', endDate: '2026-08-07', salary: { amount: 0, currency: 'EUR', status: 'geen', source: 'eigen' }, updatedAt: T, deletedAt: null },
@@ -45,6 +47,7 @@ export const UPGRADE_SAMPLES: Record<string, Record<string, unknown>[]> = {
     { id: 'upg-tx-3', date: '2026-10-22', kind: 'fooi', amount: 30, currency: 'EUR', source: 'yacht-week', tripId: 'upg-trip-1', tipVia: 'contant', updatedAt: T, deletedAt: null },
     { id: 'upg-tx-4', date: '2026-10-22', kind: 'fooi', amount: 20, currency: 'USD', source: 'yacht-week', tripId: 'upg-trip-1', tipVia: 'contant', depositedAt: '2026-10-23', updatedAt: T, deletedAt: null },
     { id: 'upg-tx-5', date: '2026-10-24', kind: 'fooi', amount: 15, currency: 'EUR', source: 'yacht-week', tripId: 'upg-trip-1', tipVia: 'bank', updatedAt: T, deletedAt: null },
+    { id: 'salaris:upg-trip-laat', date: '2026-09-11', kind: 'loon', amount: 800, currency: 'EUR', source: 'yacht-week', tripId: 'upg-trip-laat', status: 'verwacht', late: true, askAfter: '2026-09-12', updatedAt: T, deletedAt: null },
     { id: 'upg-tx-payout', date: '2026-10-25', kind: 'loon', amount: 900, currency: 'EUR', source: 'yacht-week', tripId: 'upg-trip-1', payoutId: 'upg-payout-1', updatedAt: T, deletedAt: null },
     // Periodemodel (PR 2): opleiding is een investering met een soort; verblijf hangt aan een periode aan land.
     { id: 'upg-tx-opleiding', date: '2026-06-02', kind: 'investering', amount: 450, currency: 'EUR', source: 'overig', category: 'opleiding', tripId: 'upg-stay-thuis', note: 'Nepcursus', updatedAt: T, deletedAt: null },

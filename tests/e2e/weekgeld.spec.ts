@@ -23,6 +23,9 @@ async function setSalary(page: Page, L: (key: MessageKey, ...args: unknown[]) =>
   await edit.locator('.salary-row').click()
   const sheet = page.getByRole('dialog').last()
   await sheet.getByLabel(L('salary.amount')).fill(amount)
+  // Een voorbije tocht telt anders vanzelf als ontvangen op de laatste dag: "Nog niet ontvangen" houdt het te ontvangen.
+  const late = sheet.getByRole('radio', { name: L('salaryStatus.te-laat'), exact: true })
+  if (await late.count()) await late.click()
   await sheet.getByRole('button', { name: L('common.save') }).click()
   await expect(page.locator('.toast')).toContainText(L('salary.tripSaved'))
   await page.getByRole('dialog', { name: L('week.edit') }).getByRole('button', { name: L('common.close'), exact: true }).click()

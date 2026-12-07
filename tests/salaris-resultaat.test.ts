@@ -26,7 +26,7 @@ const RATES: RatesFile = { format: 'logboek-rates', source: 'nep', dates: ['2026
 const trip = (id: string, startDate: string, endDate: string, extra: Partial<Trip> = {}): Trip => ({ id, name: `Nep ${id}`, startDate, endDate, updatedAt: T0, deletedAt: null, ...extra })
 const tx = (id: string, extra: Partial<Transaction>): Transaction => ({ id, date: '2026-10-10', kind: 'fooi', amount: 10, currency: 'EUR', amountEur: extra.amount ?? 10, source: 'overig', updatedAt: T0, deletedAt: null, ...extra })
 /** Het salaris van een tocht als loon-transactie (zonder opgeslagen koers: een verwacht salaris is nog geen geld). */
-const salary = (tripId: string, date: string, extra: Partial<Transaction> = {}): Transaction => ({ id: `salaris:${tripId}`, date, kind: 'loon', amount: 2000, currency: 'USD', source: 'overig', tripId, status: 'verwacht', updatedAt: T0, deletedAt: null, ...extra })
+const salary = (tripId: string, date: string, extra: Partial<Transaction> = {}): Transaction => ({ id: `salaris:${tripId}`, date, kind: 'loon', amount: 2000, currency: 'USD', source: 'overig', tripId, status: 'verwacht', late: true, updatedAt: T0, deletedAt: null, ...extra })
 const input = (extra: Partial<PositionInput>): PositionInput => ({ accounts: [], balances: [], trips: [], legs: [], transactions: [], rates: RATES, ...extra })
 
 afterEach(() => setRates(null))

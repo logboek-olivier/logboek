@@ -16,7 +16,7 @@ const account: Account = { id: 'asn', name: 'Nep', provider: 'overig', kind: 'be
 const balance = (date: string, amount: number): Balance => ({ id: `stand:asn:${date.slice(0, 7)}`, accountId: 'asn', date, amount, source: 'handmatig', updatedAt: T0, deletedAt: null })
 const input = (extra: Partial<PositionInput>): PositionInput => ({ accounts: [], balances: [], trips: [], legs: [], transactions: [], rates: RATES, ...extra })
 /** Het salaris van een tocht: één verwachte loon-transactie op de einddatum (src/domain/geldmodel.ts). */
-const salary = (trip: Trip, amount: number): Transaction => ({ id: `salaris:${trip.id}`, date: trip.endDate!, kind: 'loon', amount, currency: 'EUR', source: 'overig', tripId: trip.id, status: 'verwacht', updatedAt: T0, deletedAt: null })
+const salary = (trip: Trip, amount: number): Transaction => ({ id: `salaris:${trip.id}`, date: trip.endDate!, kind: 'loon', amount, currency: 'EUR', source: 'overig', tripId: trip.id, status: 'verwacht', late: true, updatedAt: T0, deletedAt: null })
 
 describe('periode kiezen', () => {
   it('snelkeuzes: sinds start zeilcarrière, dit jaar, tot einde planning, alles; zelf kiezen', () => {
