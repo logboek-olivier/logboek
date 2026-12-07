@@ -414,6 +414,11 @@ export interface Transaction extends SyncRecord {
    */
   spread?: Spread
   /**
+   * Schrijfversie 19: het potje (`Settings.costPots`) waar deze uitgave in zit. Het potje wordt als geheel over weken
+   * verdeeld; een uitgave in een potje heeft geen eigen `spread`. Verandert niets aan waar de uitgave staat of meetelt.
+   */
+  potId?: string
+  /**
    * Eén uitbetaling van een organisatie voor meerdere trips ("SV betaalde € X op <datum>"): per trip een eigen
    * inkomen (naar verhouding van het verwachte salaris), met hetzelfde payoutId.
    */
@@ -428,6 +433,20 @@ export interface Spread {
   org?: string
   from: string
   to?: string
+}
+
+/** Soort van een potje (en van een losse verdeelde uitgave) in het overzicht Eigenlijke kosten. */
+export type PotCategory = 'training' | 'reizen' | 'uitrusting' | 'overig'
+
+/**
+ * Een potje kosten (schrijfversie 19, src/model/spread.ts): losse uitgaven (de cursus, alle Ubers en het hotel van een
+ * Yachtmaster-week; Navionics en ander gereedschap) samen, als één bedrag over weken verdeeld. Alleen een overzicht.
+ */
+export interface CostPot {
+  id: string
+  name: string
+  category: PotCategory
+  spread: Spread
 }
 
 export type AddTab = 'trip' | 'dag' | 'inkomsten' | 'uitgave' | 'skill' | 'declaratie'
@@ -471,6 +490,8 @@ export interface Settings extends SyncRecord {
   salaryDefaults?: Partial<Record<Organisation, SalaryDefault>>
   /** Schrijfversie 13: verwachte fooi per trip per organisatie (Gepland); gaat voor het eigen gemiddelde. */
   tipDefaults?: Partial<Record<Organisation, SalaryDefault>>
+  /** Schrijfversie 19: potjes kosten die samen over weken verdeeld worden (src/model/spread.ts). */
+  costPots?: CostPot[]
   /** Schrijfversie 14: per organisatie de standaard voor berichten (verzamelplaats, tijden, dagen vooraf). */
   messageDefaults?: Partial<Record<Organisation, MessageDefaults>>
   /** Dagelijkse herinnering in de eigen agenda (Instellingen → Herinnering): tijd (uu:mm) en alleen op werkdagen. */

@@ -9,9 +9,10 @@ import { bookFixedCosts } from '../model/fixed-bookings'
 import { recordPayout } from '../model/money-path'
 import { finalRateFields } from '../model/rates'
 import { askSalaryLater, receiveSalary, saveSalary, saveSalaryDefaults, setExpectedTip, setNoSalary, setTipDefault } from '../model/salary'
-import { rememberCurrency, saveSettings } from '../model/settings'
+import { currentSettings, rememberCurrency, saveSettings } from '../model/settings'
+import { canSpread, potsOf, validPot } from '../model/spread'
 import { addOneOff, addScenarioBlock, changeOneOff, changeScenarioBlock, convertScenario, createScenario, patchAssumptions, patchScenarioBlock, patchScenarioGoal, deleteScenario, moveScenarioBlock, removeOneOff, removeScenarioBlock, renameScenario, setAssumptions, setScenarioDates, setScenarioGoal, setScenarioStartStep } from '../model/scenario'
-import { newId, type Account, type Balance, type Currency, type Leg, type Organisation, type Settings, type Transaction, type Trip } from '../model/types'
+import { newId, type Account, type CostPot, type Balance, type Currency, type Leg, type Organisation, type Settings, type Transaction, type Trip } from '../model/types'
 import { active } from '../model/derive'
 import { weekView } from '../model/weeks'
 import { round2 } from '../basis/bedrag'
@@ -54,18 +55,66 @@ export async function addMoney(tx: Tx, fields: NewMoney, tripId: string | null, 
   return record
 }
 
-/** Een uitgave toevoegen bij de gekozen periode (Hoort bij); zo nodig maakt dit eerst de periode thuis of vrij. */
-export async function addExpense(tx: Tx, target: ExpenseTarget, fields: Omit<NewMoney, 'source'>, remember: Remember): Promise<Transaction> {
+/**
+ * Een uitgave toevoegen bij de gekozen periode (Hoort bij); zo nodig maakt dit eerst de periode thuis of vrij. Met een
+ * nieuw potje wordt dat in dezelfde opdracht gemaakt en komt de uitgave erin.
+ */
+export async function addExpense(tx: Tx, target: ExpenseTarget, fields: Omit<NewMoney, 'source'>, remember: Remember, newPot?: CostPot): Promise<Transaction> {
   const tripId = (await resolveTarget(tx, target, fields.date)) ?? null
   const trip = tripId ? tx.list('trips.json.enc').find((x) => x.id === tripId) : undefined
-  return addMoney(tx, { ...fields, source: sourceForPeriod(trip), ...(target.kind === 'prive' ? { personal: true } : {}) }, tripId, remember)
+  if (newPot) await savePot(tx, newPot)
+  const own = newPot ? { ...fields, potId: newPot.id } : fields
+  if (own.potId) delete (own as Partial<Transaction>).spread
+  return addMoney(tx, { ...own, source: sourceForPeriod(trip), ...(target.kind === 'prive' ? { personal: true } : {}) }, tripId, remember)
 }
 
 /** Een uitgave bewerken met Hoort bij (een declaratie-uitgave volgt haar declaratie en gaat via geldBewerken). */
-export async function editExpense(tx: Tx, record: Transaction, target: ExpenseTarget, patch: Omit<TransactionPatch, 'tripId' | 'source'>): Promise<void> {
+export async function editExpense(tx: Tx, record: Transaction, target: ExpenseTarget, patch: Omit<TransactionPatch, 'tripId' | 'source'>, newPot?: CostPot): Promise<void> {
   const tripId = (await resolveTarget(tx, target, patch.date)) ?? null
   const trip = tripId ? tx.list('trips.json.enc').find((x) => x.id === tripId) : undefined
-  await updateTransaction(tx, record, { ...patch, tripId, source: sourceOnSave(trip, record.source), personal: target.kind === 'prive' })
+  if (newPot) await savePot(tx, newPot)
+  await updateTransaction(tx, record, { ...patch, ...(newPot ? { potId: newPot.id } : {}), tripId, source: sourceOnSave(trip, record.source), personal: target.kind === 'prive' })
+}
+
+/** Een potje maken of wijzigen (naam, soort, verdeling); de andere potjes blijven zoals ze zijn. */
+export async function savePot(tx: Tx, pot: CostPot): Promise<void> {
+  if (!validPot(pot)) throw new Error('Ongeldig potje')
+  const clean: CostPot = { id: pot.id, name: pot.name.trim(), category: pot.category, spread: { ...(pot.spread.org ? { org: pot.spread.org } : {}), from: pot.spread.from, ...(pot.spread.to ? { to: pot.spread.to } : {}) } }
+  const current = currentSettings(tx.get('settings.json.enc')).costPots ?? []
+  const next = current.some((p) => p.id === pot.id) ? current.map((p) => (p.id === pot.id ? { ...p, ...clean } : p)) : [...current, clean]
+  await saveSettings(tx, { costPots: next })
+}
+
+/** Uitgaven in of uit een potje: wat erin gaat, wordt niet meer op zichzelf verdeeld. */
+export async function setPotMembers(tx: Tx, potId: string, add: readonly string[], remove: readonly string[]): Promise<void> {
+  if (!potsOf(currentSettings(tx.get('settings.json.enc'))).some((p) => p.id === potId)) throw new Error('Potje bestaat niet')
+  const all = tx.get('transactions.json.enc')
+  for (const id of add) {
+    const record = all.find((x) => x.id === id && x.deletedAt === null)
+    if (!record || !canSpread(record) || record.potId === potId) continue
+    const next: Transaction = { ...record, potId, updatedAt: tx.now }
+    delete next.spread
+    await tx.put('transactions.json.enc', next)
+  }
+  for (const id of remove) {
+    const record = all.find((x) => x.id === id && x.potId === potId)
+    if (!record) continue
+    const next: Transaction = { ...record, updatedAt: tx.now }
+    delete next.potId
+    await tx.put('transactions.json.enc', next)
+  }
+}
+
+/** Een potje weghalen: de uitgaven blijven gewoon staan, alleen niet meer verdeeld. */
+export async function deletePot(tx: Tx, potId: string): Promise<void> {
+  const current = currentSettings(tx.get('settings.json.enc')).costPots ?? []
+  for (const record of tx.get('transactions.json.enc')) {
+    if (record.potId !== potId) continue
+    const next: Transaction = { ...record, updatedAt: tx.now }
+    delete next.potId
+    await tx.put('transactions.json.enc', next)
+  }
+  await saveSettings(tx, { costPots: current.filter((p) => p.id !== potId) })
 }
 
 /**
@@ -202,6 +251,9 @@ export const standenImporteren = opdrachtMet('standenImporteren', writeBalances)
 export const uitbetalingInvoeren = opdracht('uitbetalingInvoeren', recordPayout)
 export const uitgaveBewerken = opdracht('uitgaveBewerken', editExpense)
 export const uitgaveToevoegen = opdrachtMet('uitgaveToevoegen', addExpense)
+export const potjeOpslaan = opdracht('potjeOpslaan', savePot)
+export const potjeUitgaven = opdracht('potjeUitgaven', setPotMembers)
+export const potjeVerwijderen = opdracht('potjeVerwijderen', deletePot)
 export const vasteLastToevoegen = opdrachtMet('vasteLastToevoegen', addFixedCost)
 export const vasteLastVerwijderen = opdracht('vasteLastVerwijderen', deleteFixedCost)
 export const vasteLastWijzigen = opdracht('vasteLastWijzigen', changeFixedCost)

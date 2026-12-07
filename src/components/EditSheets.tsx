@@ -2,8 +2,9 @@ import { linkOf, type MoneyLink } from '../domain/geldmodel'
 import { TripPickerField } from './TripPicker'
 import { sourceForOrganisation } from '../basis/organisatie'
 import { BelongsTo, useBelongsTo } from './BelongsTo'
-import { SpreadFields, draftFromSpread, spreadFromDraft, type SpreadDraft } from './SpreadFields'
-import { canSpread } from '../model/spread'
+import { SpreadFields, choiceFromDraft, draftFromSpread, type SpreadDraft } from './SpreadFields'
+import { canSpread, potsOf } from '../model/spread'
+import { currentSettings } from '../model/settings'
 import { expenseCategory, kindForCategory, sourceOnSave } from '../model/expenses'
 import { placeLeg } from '../model/leg-trip'
 import { PlacementHint } from './PlacementHint'
@@ -70,8 +71,9 @@ export function TransactionSheet({
   const belongs = useBelongsTo(store, date || tx.date, category ?? 'overig', tx.tripId, true, !!tx.personal && !tx.tripId)
   // Verdelen over weken (alleen overzicht): bij een gewone uitgave, niet bij een declaratie of een geboekte vaste last.
   const spreadable = expense && canSpread(tx)
-  const [spreadDraft, setSpreadDraft] = useState<SpreadDraft>(() => draftFromSpread(tx.spread, tx.date, store.get('trips.json.enc').find((x) => x.id === tx.tripId)))
-  const spreadValue = spreadable ? spreadFromDraft(spreadDraft) : null
+  const pots = potsOf(currentSettings(store.get('settings.json.enc')))
+  const [spreadDraft, setSpreadDraft] = useState<SpreadDraft>(() => draftFromSpread(tx, tx.date, store.get('trips.json.enc').find((x) => x.id === tx.tripId), expenseCategory(tx) ?? 'overig', pots))
+  const spreadValue = spreadable ? choiceFromDraft(spreadDraft, pots) : null
   const trips = active(store.get('trips.json.enc')).sort((a, b) => ((a.startDate ?? '') < (b.startDate ?? '') ? 1 : -1))
   const [busy, setBusy] = useState(false)
   // Fooi: van wie, achteraf te wijzigen; een andere trip begint weer bij onbekend.
@@ -100,9 +102,9 @@ export function TransactionSheet({
         // Zonder deelnemers in beeld (de trip is weg) blijft van wie de fooi kwam zoals het was.
         tipFrom: people.length > 0 ? (tipFromDraft(draft, people) ?? null) : undefined,
         category: expense ? (category ?? undefined) : null,
-        ...(spreadable ? { spread: spreadValue } : {}),
+        ...(spreadValue ? { spread: spreadValue.spread, ...(spreadValue.newPot ? {} : { potId: spreadValue.potId }) } : {}),
       }
-      if (expense && !tx.claimId) await uitgaveBewerken(store, tx, belongs.current, patch)
+      if (expense && !tx.claimId) await uitgaveBewerken(store, tx, belongs.current, patch, spreadValue?.newPot)
       else {
         const trip = tripId ? store.list('trips.json.enc').find((x) => x.id === tripId) : undefined
         await geldBewerken(store, tx, { ...patch, tripId: tripId || null, season: link.kind === 'seizoen' ? link.season : null, source: link.kind === 'seizoen' ? sourceForOrganisation(link.season.org) : sourceOnSave(trip, tx.source) })

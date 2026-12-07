@@ -11,7 +11,8 @@ import { tripResult, type TripResult } from '../domain/geldrapport'
 import { booked } from '../domain/geldmodel'
 import { eurValue, getRates, subscribeRates } from '../model/rates'
 import type { Transaction, Trip } from '../model/types'
-import { spreadCosts, touchesSpread, tripTrueCost, type SpreadCost } from '../model/spread'
+import { potsOf, spreadCosts, touchesSpread, tripTrueCost, type SpreadCost } from '../model/spread'
+import { currentSettings } from '../model/settings'
 import type { Store } from '../storage/store'
 import { Icon } from './Icon'
 import { SalaryDot, salaryAmountText, salaryStateLabel, tripSalary } from './MoneyPath'
@@ -75,14 +76,19 @@ export function spreadLabel(tx: Transaction): string {
   return tx.note?.trim() || t(`costCategory.${tx.category ?? 'overig'}`)
 }
 
+/** Wat een verdeeld bedrag heet: de naam van het potje, anders de omschrijving of soort van de uitgave. */
+export function costLabel(cost: SpreadCost): string {
+  return cost.pot ? cost.pot.name : cost.tx ? spreadLabel(cost.tx) : ''
+}
+
 /**
  * Eigenlijke kosten van deze week (src/model/spread.ts), alleen een overzicht: het resultaat van de trip, de verdeelde
- * uitgaven die hier betaald zijn eruit, en het aandeel van elke verdeelde uitgave waar deze week onder valt erbij.
+ * uitgaven die hier betaald zijn eruit, en het aandeel van elk potje en elke verdeelde uitgave waar deze week onder valt
+ * erbij, per soort (training, reizen en transfers, uitrusting, overig).
  */
 export function TrueCostLines({ trip, result, costs }: { trip: Trip; result: MoneySum; costs: readonly SpreadCost[] }) {
   const view = tripTrueCost(trip, result, costs)
   const negative = view.trueResult.eur < 0
-  const money = (amount: number, eur: number | null, currency: string) => (eur === null ? formatMoney(amount, currency) : formatMoney(eur, 'EUR'))
   return (
     <div className="stack-sm trip-result" data-testid="true-cost">
       <p className="row">
@@ -93,16 +99,26 @@ export function TrueCostLines({ trip, result, costs }: { trip: Trip; result: Mon
           <span className="grow">{t('spread.result')}</span>
           <span className="num">{sumText(result)}</span>
         </li>
-        {view.paidHere.map((c) => (
-          <li key={`paid-${c.tx.id}`} className="row muted small">
-            <span className="grow">{t('spread.paidHere', { label: spreadLabel(c.tx) })}</span>
-            <span className="num">+{money(c.tx.amount, c.eur, c.tx.currency)}</span>
+        {view.paidHere.map((p) => (
+          <li key={`paid-${p.cost.key}`} className="row muted small">
+            <span className="grow">{t('spread.paidHere', { label: costLabel(p.cost) })}</span>
+            <span className="num">+{sumText(p.amount)}</span>
           </li>
         ))}
-        {view.shares.map((s) => (
-          <li key={`share-${s.cost.tx.id}`} className="row muted small">
-            <span className="grow">{t('spread.share', { label: spreadLabel(s.cost.tx), total: formatMoney(s.cost.tx.amount, s.cost.tx.currency), weeks: s.cost.weeks })}</span>
-            <span className="num">−{money(s.amount, s.eur, s.cost.tx.currency)}</span>
+        {view.byCategory.map((group) => (
+          <li key={group.category} data-testid={`true-cost-${group.category}`}>
+            <p className="row small">
+              <span className="grow">{t(`potCategory.${group.category}`)}</span>
+              <span className="num">−{sumText(group.sum)}</span>
+            </p>
+            <ul className="plain-list true-cost-shares">
+              {group.shares.map((s) => (
+                <li key={`share-${s.cost.key}`} className="row muted small">
+                  <span className="grow">{t('spread.share', { label: costLabel(s.cost), total: sumText(s.cost.total), weeks: s.cost.weeks })}</span>
+                  <span className="num">−{sumText(s.amount)}</span>
+                </li>
+              ))}
+            </ul>
           </li>
         ))}
       </ul>
@@ -128,7 +144,8 @@ export function TripMoneySection({ store, trip, heading = 'h2' }: { store: Store
   const [shown, setShown] = useState(false)
   const { salary, state } = tripSalary(trip, legs, all, todayIso())
   const trips = useCollection(store, 'trips.json.enc')
-  const spread = spreadCosts(all, trips, legs, todayIso())
+  const pots = potsOf(currentSettings(useCollection(store, 'settings.json.enc')))
+  const spread = spreadCosts(all, trips, legs, todayIso(), pots)
   const spreadHere = touchesSpread(trip.id, spread)
   if (own.length === 0 && !spreadHere) return null
   const real = booked(own)

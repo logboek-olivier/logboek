@@ -1,4 +1,5 @@
-import { spreadCosts, touchesSpread } from '../model/spread'
+import { potsOf, spreadCosts, touchesSpread } from '../model/spread'
+import { currentSettings } from '../model/settings'
 import { Eye, EyeOff, ListChecks, Pencil, Plus, Users } from 'lucide-react'
 import { useState, useSyncExternalStore } from 'react'
 import { formatDate, formatDateRange, formatMoney } from '../format'
@@ -77,6 +78,7 @@ function WaterPeriod({ store, notify, mode, onEdit, onDeleted, planOpen = false,
   const plans = useCollection(store, 'plans.json.enc')
   const students = useCollection(store, 'students.json.enc')
   const transactions = useCollection(store, 'transactions.json.enc')
+  const settingsRecords = useCollection(store, 'settings.json.enc')
   const curricula = effectiveCurricula(useCollection(store, 'curricula.json.enc'))
   const counters = useCounters(store)
   const [participant, setParticipant] = useState<Participant | null>(null)
@@ -103,7 +105,8 @@ function WaterPeriod({ store, notify, mode, onEdit, onDeleted, planOpen = false,
   const hasCourses = people.some((p) => p.curriculumId) || tripStudents.some((st) => st.curriculumId)
   const Heading = mode === 'page' ? 'h2' : 'h3'
   // Ook een week zonder eigen geld die onder een verdeelde uitgave valt, heeft een geldblok (de eigenlijke kosten).
-  const hasMoney = transactions.some((tx) => tx.deletedAt === null && tx.tripId === trip.id) || touchesSpread(trip.id, spreadCosts(transactions, trips, legs, today))
+  const pots = potsOf(currentSettings(settingsRecords))
+  const hasMoney = transactions.some((tx) => tx.deletedAt === null && tx.tripId === trip.id) || touchesSpread(trip.id, spreadCosts(transactions, trips, legs, today, pots))
 
   return (
     <div className="stack-lg period-page">
