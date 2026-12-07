@@ -465,6 +465,7 @@ test('upgrade: vorige release → deze release in dezelfde opslag → schoon app
     expect(transactions.filter((tx) => 'tipVia' in tx || 'depositedAt' in tx)).toEqual([])
     expect(transactions.find((tx) => tx.id === 'upg-tx-payout')).toMatchObject({ payoutId: 'upg-payout-1', amount: 900, deletedAt: null })
     expect(transactions.find((tx) => tx.id === 'upg-tx-verdeeld')).toMatchObject({ spread: { from: '2026-06-01', to: '2027-05-31' }, amount: 750 })
+    expect(transactions.find((tx) => tx.id === 'upg-tx-potje')).toMatchObject({ potId: 'upg-pot-1', amount: 25 })
     const settings = await decryptRecords(key, 'settings.json.enc', Uint8Array.from(Buffer.from(github.files.get('settings.json.enc')!.content, 'base64')))
     expect(settings.find((s) => s.id === 'settings')).toMatchObject({
       orgFirst: { 'sailing-virgins': 3, 'yacht-week': 10 },
@@ -473,6 +474,7 @@ test('upgrade: vorige release → deze release in dezelfde opslag → schoon app
       dailyReminder: { time: '19:30', workdaysOnly: true },
       payouts: { 'yacht-week': { kind: 'maandelijks', day: 5 } },
       careerStart: '2026-09-01',
+      costPots: [{ id: 'upg-pot-1', name: 'Nep Yachtmaster', category: 'training', spread: { org: 'sailing-virgins', from: '2026-06-01' } }],
       costDefaults: { thuis: 25, reis: 40 },
       lastCostCategory: 'eten',
     })

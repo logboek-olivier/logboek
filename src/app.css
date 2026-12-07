@@ -5565,3 +5565,8 @@ button.drill-post {
   background: var(--accent);
   color: var(--accent-text);
 }
+
+/* Eigenlijke kosten: de potjes en uitgaven onder hun soort, iets ingesprongen. */
+.true-cost-shares {
+  padding-left: var(--s-4);
+}

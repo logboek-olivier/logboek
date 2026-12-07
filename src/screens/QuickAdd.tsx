@@ -16,7 +16,8 @@ import { plannedFor } from '../model/routes'
 import { estimateWater, type WaterEstimate } from '../model/estimate'
 import { kindLabel, roleLabel } from '../i18n/labels'
 import { BelongsTo, useBelongsTo, usePeriods } from '../components/BelongsTo'
-import { SpreadFields, draftFromSpread, spreadFromDraft, type SpreadDraft } from '../components/SpreadFields'
+import { SpreadFields, choiceFromDraft, draftFromSpread, type SpreadDraft } from '../components/SpreadFields'
+import { potsOf } from '../model/spread'
 import { kindForCategory } from '../model/expenses'
 import { useCollection } from '../components/useCollection'
 import { defaultTripName } from '../model/trip-name'
@@ -313,9 +314,13 @@ export function CostForm({ store, onDone, tripId: preset }: { store: Store; onDo
   const parsed = parseAmount(amount)
   const belongs = useBelongsTo(store, date || todayIso(), category, preset)
   // Verdelen over weken (alleen overzicht, src/model/spread.ts); vanaf volgt de datum tot Olivier hem zelf kiest.
-  const [spreadDraft, setSpreadDraft] = useState<SpreadDraft>(() => draftFromSpread(undefined, date, preset ? store.get('trips.json.enc').find((x) => x.id === preset) : undefined))
+  const pots = potsOf(settings)
+  const [spreadDraft, setSpreadDraft] = useState<SpreadDraft>(() => draftFromSpread(undefined, date, preset ? store.get('trips.json.enc').find((x) => x.id === preset) : undefined, category, pots))
   const [fromTouched, setFromTouched] = useState(false)
-  const spreadValue = spreadFromDraft(fromTouched ? spreadDraft : { ...spreadDraft, from: date })
+  // Een nieuw potje krijgt de soort van de uitgave, tot Olivier zelf een soort kiest.
+  const [potCategoryTouched, setPotCategoryTouched] = useState(false)
+  const shownDraft: SpreadDraft = { ...spreadDraft, ...(fromTouched ? {} : { from: date }), ...(potCategoryTouched ? {} : { category: draftFromSpread(undefined, date, undefined, category, []).category }) }
+  const spreadValue = choiceFromDraft(shownDraft, pots)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -324,11 +329,14 @@ export function CostForm({ store, onDone, tripId: preset }: { store: Store; onDo
     try {
       // Een uitgave zonder periode bestaat niet: zo nodig eerst de periode thuis of vrij op die dag.
       const kind = kindForCategory(category)
+      const choice = choiceFromDraft(shownDraft, pots)
+      if (!choice) return
       await uitgaveToevoegen(
         store,
         belongs.current,
-        { date, kind, amount: parsed, currency, ...(note.trim() ? { note: note.trim() } : {}), category, ...(spreadValue ? { spread: spreadValue } : {}) },
+        { date, kind, amount: parsed, currency, ...(note.trim() ? { note: note.trim() } : {}), category, ...(choice.spread ? { spread: choice.spread } : {}), ...(choice.potId && !choice.newPot ? { potId: choice.potId } : {}) },
         { lastCostKind: kind === 'investering' ? 'investering' : 'kosten', lastCostCategory: category },
+        choice.newPot,
       )
       confirmVibration()
       onDone(t('toast.kindSaved', { kind: kindLabel(kind) }))
@@ -382,9 +390,10 @@ export function CostForm({ store, onDone, tripId: preset }: { store: Store; onDo
       <BelongsTo store={store} options={belongs.options} value={belongs.key} onChange={belongs.choose} />
       <SpreadFields
         store={store}
-        value={fromTouched ? spreadDraft : { ...spreadDraft, from: date }}
+        value={shownDraft}
         onChange={(next) => {
-          if (next.from !== date) setFromTouched(true)
+          if (next.from !== shownDraft.from) setFromTouched(true)
+          if (next.category !== shownDraft.category) setPotCategoryTouched(true)
           setSpreadDraft(next)
         }}
         amount={parsed}

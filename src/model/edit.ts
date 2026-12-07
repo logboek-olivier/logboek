@@ -100,11 +100,13 @@ export type TransactionPatch = Pick<Transaction, 'date' | 'kind' | 'amount' | 'c
   personal?: boolean
   /** Verdelen over weken (alleen overzicht); null = niet verdelen; ontbreekt het, dan blijft het zoals het was. */
   spread?: Spread | null
+  /** In een potje (alleen overzicht); null = uit het potje; ontbreekt het, dan blijft het zoals het was. */
+  potId?: string | null
 }
 
 /** Werkt een transactie bij; amountEur volgt uit valuta en datum, de trip uit de keuze of anders de datum. */
 export async function updateTransaction(store: Tx, tx: Transaction, patch: TransactionPatch): Promise<void> {
-  const { tripId: chosenTrip, season, tipFrom, category, personal, spread, ...fields } = patch
+  const { tripId: chosenTrip, season, tipFrom, category, personal, spread, potId, ...fields } = patch
   const next: Transaction = { ...tx, ...fields, amount: round2(patch.amount), updatedAt: store.now }
   if (tipFrom) next.tipFrom = tipFrom
   if (category) next.category = category
@@ -136,9 +138,18 @@ export async function updateTransaction(store: Tx, tx: Transaction, patch: Trans
   // Tocht óf seizoen óf niets: een tocht gaat voor.
   if (season) next.season = season
   if (season === null || next.tripId) delete next.season
-  if (spread) next.spread = spread
+  // Verdelen op zichzelf of in een potje, nooit allebei.
+  if (spread) {
+    next.spread = spread
+    delete next.potId
+  }
+  if (potId) {
+    next.potId = potId
+    delete next.spread
+  }
   // Verdelen kan alleen bij een gewone uitgave (niet een declaratie of een geboekte vaste last).
   if (spread === null || !canSpread(next)) delete next.spread
+  if (potId === null || !canSpread(next)) delete next.potId
   // De status hoort alleen bij loon; een ander soort inkomen is altijd echt geld.
   if (next.kind !== 'loon') {
     delete next.status
