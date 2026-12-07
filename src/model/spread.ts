@@ -9,7 +9,7 @@ import { tripWeeks, weekView } from './weeks'
 // Kosten verdelen over weken (december 2026, idee van Olivier): alleen een overzicht, geen boeking. Een uitgave blijft
 // staan op de dag en bij de periode waar hij betaald is (de trainingsweek staat gewoon in de min); niets verandert aan
 // het saldo, de totalen, de agenda of de statistieken. Bij een uitgave staat optioneel over welke weken hij verdeeld
-// wordt (`Transaction.spread`): de werkweken bij één organisatie, of alle weken op het water, vanaf een datum en
+// wordt (`Transaction.spread`): de werk- en trainingsweken bij één organisatie, of alle weken op het water, vanaf een datum en
 // eventueel tot een datum. Gedaan én gepland tellen mee (wat gepland staat, gaat Olivier doen), dus het aandeel per week
 // wordt kleiner zodra er weken bij komen: $750 verzekering over 15 geplande weken is $50 per week, over 30 weken $25.
 // Elk aandeel wordt steeds opnieuw uitgerekend en nooit opgeslagen.
@@ -53,8 +53,9 @@ export function validSpread(spread: Spread | undefined): spread is Spread {
 }
 
 /**
- * De weken waarover een uitgave verdeeld wordt: elke periode op het water die begint op of na `from` (en op of voor
- * `to`); met een organisatie alleen de werkweken bij die organisatie (ook uit de naam, zoals de teller), zonder
+ * De weken waarover een uitgave verdeeld wordt: elke periode op het water die eindigt op of na `from` (dus ook de week
+ * waarin betaald is) en begint op of voor `to`; met een organisatie de werk- en trainingsweken bij die organisatie
+ * (ook uit de naam, zoals de teller: de trainingsweek draagt zelf ook een deel), zonder
  * organisatie alle weken op het water (werk, training en plezier). Een trip zonder datums telt niet.
  */
 export function spreadWeeks(spread: Spread, trips: readonly Trip[], legs: readonly Leg[], today: string): SpreadWeek[] {
@@ -64,9 +65,9 @@ export function spreadWeeks(spread: Spread, trips: readonly Trip[], legs: readon
     const start = view.startDate
     const end = view.endDate
     if (!start || !end) continue
-    if (start < spread.from || (spread.to && start > spread.to)) continue
+    if (end < spread.from || (spread.to && start > spread.to)) continue
     if (spread.org) {
-      if (view.kind !== 'werk') continue
+      if (view.kind !== 'werk' && view.kind !== 'training') continue
       if ((tripOrganisation(trip) ?? trip.organisation) !== spread.org) continue
     }
     out.push({ trip, start, end, weeks: Math.max(1, tripWeeks(start, end).length), planned: start > today })

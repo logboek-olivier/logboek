@@ -1798,7 +1798,7 @@ export const nl = {
   'forecast.expected': 'Verwacht',
   'spread.toggle': 'Verdelen over weken',
   'spread.over': 'Over',
-  'spread.workWeeksAt': (p: { org: string }) => `Werkweken bij ${p.org}`,
+  'spread.workWeeksAt': (p: { org: string }) => `Werk- en trainingsweken bij ${p.org}`,
   'spread.allWater': 'Alle weken op het water',
   'spread.from': 'Vanaf',
   'spread.to': 'Tot en met (optioneel)',

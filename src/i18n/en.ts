@@ -1760,7 +1760,7 @@ export const en: Messages = {
   'forecast.expected': 'Expected',
   'spread.toggle': 'Spread over weeks',
   'spread.over': 'Over',
-  'spread.workWeeksAt': (p: { org: string }) => `Work weeks with ${p.org}`,
+  'spread.workWeeksAt': (p: { org: string }) => `Work and training weeks with ${p.org}`,
   'spread.allWater': 'All weeks on the water',
   'spread.from': 'From',
   'spread.to': 'Until (optional)',

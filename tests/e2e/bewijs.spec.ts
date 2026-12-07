@@ -42,8 +42,12 @@ for (const lang of ['nl', 'en'] as Lang[]) {
       // Een tweede schrijver (apparaat abcdef12, oudere versie) zet een onleesbare versie neer.
       const settings = github.files.get('settings.json.enc')!
       github.files.set('settings.json.enc', { sha: `${settings.sha}-vreemd`, content: foreignCiphertext(), message: 'sync 2026-10-29T23:44:00.000Z v1.0.0+0ld0000 dabcdef12' })
-      await status.click()
-      await expect(status).toHaveText(L('sync.unreadable', { paths: 'settings.json.enc' }), { timeout: 15_000 })
+      // Na de eerste sync loopt vanzelf de controle van Opslag; een tik tijdens die controle start geen sync. Daarom
+      // opnieuw tikken tot de sync het onleesbare bestand ziet.
+      await expect(async () => {
+        await status.click()
+        await expect(status).toHaveText(L('sync.unreadable', { paths: 'settings.json.enc' }), { timeout: 3_000 })
+      }).toPass({ timeout: 30_000 })
 
       // In Opslag: het bewijs bij het bestand.
       await openMore(page, L('nav.storage'), L('nav.more'))
