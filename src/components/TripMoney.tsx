@@ -14,6 +14,7 @@ import type { Transaction, Trip } from '../model/types'
 import { potsOf, spreadCosts, touchesSpread, tripTrueCost, type SpreadCost } from '../model/spread'
 import { currentSettings } from '../model/settings'
 import type { Store } from '../storage/store'
+import { useInFold } from './Fold'
 import { Icon } from './Icon'
 import { SalaryDot, salaryAmountText, salaryStateLabel, tripSalary } from './MoneyPath'
 import { useCollection } from './useCollection'
@@ -142,6 +143,7 @@ export function TripMoneySection({ store, trip, heading = 'h2' }: { store: Store
   const own = active(all).filter((tx) => tx.tripId === trip.id)
   useSyncExternalStore(subscribeRates, getRates)
   const [shown, setShown] = useState(false)
+  const inFold = useInFold()
   const { salary, state } = tripSalary(trip, legs, all, todayIso())
   const trips = useCollection(store, 'trips.json.enc')
   const pots = potsOf(currentSettings(useCollection(store, 'settings.json.enc')))
@@ -156,7 +158,7 @@ export function TripMoneySection({ store, trip, heading = 'h2' }: { store: Store
   return (
     <div className="section">
       <div className="section-head">
-        <Heading>{t('week.money')}</Heading>
+        {inFold ? <span /> : <Heading>{t('week.money')}</Heading>}
         <button className="btn link small" onClick={() => setShown(!shown)} aria-pressed={shown}>
           <Icon icon={shown ? EyeOff : Eye} />
           {t(shown ? 'week.hideAmounts' : 'week.showAmounts')}

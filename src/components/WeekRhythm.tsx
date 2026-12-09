@@ -14,6 +14,7 @@ import { allRhythm, rhythmForTrip, rhythmIcs, rhythmToday, type RhythmTask } fro
 import { shareOrDownload } from '../share'
 import type { Store } from '../storage/store'
 import type { Notify } from './EditSheets'
+import { useInFold } from './Fold'
 import { Icon } from './Icon'
 import { Sheet } from './Sheet'
 import { useCollection } from './useCollection'
@@ -58,6 +59,7 @@ export function WeekRhythm({ store, notify, trip, heading: Heading }: { store: S
   const tasks = rhythmForTrip(trip, all)
   const [showDone, setShowDone] = useState(false)
   const [open, setOpen] = useState<Open>(null)
+  const inFold = useInFold()
   if (tasks.length === 0) return null
   const openTasks = tasks.filter((x) => !x.done && !x.skipped)
   const closed = tasks.filter((x) => x.done || x.skipped)
@@ -65,10 +67,12 @@ export function WeekRhythm({ store, notify, trip, heading: Heading }: { store: S
 
   return (
     <div className="section stack-sm week-rhythm">
-      <div className="row">
-        <Heading className="grow">{t('rhythm.title')}</Heading>
-        <span className="muted small">{t('checklist.count', { done: closed.length, n: tasks.length })}</span>
-      </div>
+      {!inFold && (
+        <div className="row">
+          <Heading className="grow">{t('rhythm.title')}</Heading>
+          <span className="muted small">{t('checklist.count', { done: closed.length, n: tasks.length })}</span>
+        </div>
+      )}
       {days.map((day) => (
         <div key={day} className="rhythm-day">
           <h4 className="muted small rhythm-date">{formatWeekday(day)}</h4>

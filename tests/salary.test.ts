@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { applySalaryDefault, expectedTip, saveSalary, salaryOutlook, salaryQuestions, saveSalaryDefaults, tipAverages } from '../src/model/salary'
+import { applySalaryDefault, expectedTip, monthTipEstimate, saveSalary, salaryOutlook, salaryQuestions, saveSalaryDefaults, tipAverages, tipPerGuestAverages } from '../src/model/salary'
 import { DEFAULT_SETTINGS } from '../src/model/settings'
 import { setRates, type RatesFile } from '../src/model/rates'
 import type { Transaction, Trip } from '../src/model/types'
@@ -227,6 +227,32 @@ describe('vooruitblik', () => {
     expect(expectedTip(byId('yw'), averages, settings, '2026-12-27', rates)).toBeUndefined()
     // De vooruitblik telt de verwachting per trip: 450 (standaard) + 400 (eigen) in december.
     expect(salaryOutlook(trips, [], transactions, TODAY, rates, settings).tipEstimateEur).toBe(850)
+  })
+
+  it('fooi per gast: bij een bekend aantal gasten het gemiddelde per gast maal de gasten; per maand min wat al binnen is', () => {
+    setRates(rates)
+    const guests = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `g${i}`, firstName: `Nep${i}` }))
+    const trips = [
+      trip('a', '2026-09-01', '2026-09-07', { participants: guests(4) }),
+      trip('b', '2026-10-01', '2026-10-07', { guestCount: 6 }),
+      trip('zonder', '2026-10-10', '2026-10-17'),
+      trip('komend6', '2026-12-01', '2026-12-07', { guestCount: 6 }),
+      trip('komend', '2026-12-10', '2026-12-17'),
+      trip('jan', '2027-01-03', '2027-01-09', { participants: guests(2) }),
+    ]
+    // a: 400 over 4 gasten, b: 600 over 6 gasten, zonder: 200 zonder aantal gasten (telt niet per gast).
+    const transactions = [tx('fa', '2026-09-07', 'fooi', 400, 'a'), tx('fb', '2026-10-07', 'fooi', 600, 'b'), tx('fz', '2026-10-17', 'fooi', 200, 'zonder'), tx('vooraf', '2026-12-05', 'fooi', 150, 'komend6')]
+    const perGuest = tipPerGuestAverages(trips, [], transactions, TODAY)
+    expect(perGuest).toEqual({ 'sailing-virgins': 100 })
+    const averages = tipAverages(trips, [], transactions, TODAY)
+    expect(averages).toEqual({ 'sailing-virgins': 400 })
+    const byId = (id: string) => trips.find((x) => x.id === id)!
+    expect(expectedTip(byId('komend6'), averages, null, '2026-12-07', rates, perGuest)).toEqual({ eur: 600, source: 'gasten' })
+    expect(expectedTip(byId('komend'), averages, null, '2026-12-17', rates, perGuest)).toEqual({ eur: 400, source: 'gemiddelde' })
+    // December: 600 − 150 al binnen + 400 = 850; januari: 2 gasten × 100 = 200. Een voorbije maand: niets.
+    expect(monthTipEstimate(trips, [], transactions, null, '2026-12', TODAY, rates)).toBe(850)
+    expect(monthTipEstimate(trips, [], transactions, null, '2027-01', TODAY, rates)).toBe(200)
+    expect(monthTipEstimate(trips, [], transactions, null, '2026-10', TODAY, rates)).toBe(0)
   })
 
   it('zonder koersbestand: een salaris in een andere valuta apart, nooit omgerekend', () => {

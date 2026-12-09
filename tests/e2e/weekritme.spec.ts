@@ -21,7 +21,7 @@ test('Weekritme: punten per dag, afvinken, verplaatsen, eigen punt en Vandaag', 
   await sheet.getByRole('button', { name: 'Trip opslaan' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
-  const rhythm = page.locator('.week-rhythm')
+  const rhythm = page.locator('[data-fold="ritme"]')
   await expect(rhythm.getByRole('heading', { name: 'Weekritme' })).toBeVisible()
   for (const name of ['Check-in boot', 'Safety briefing', 'Boodschappen', 'Evaluatiegesprek', 'Examens', 'Check-out boot']) {
     await expect(rhythm.getByRole('checkbox', { name: `Gedaan: ${name}` })).toBeVisible()

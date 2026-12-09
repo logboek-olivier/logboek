@@ -5644,3 +5644,67 @@ button.drill-post {
   padding-top: var(--s-3);
   border-top: 1px solid var(--border);
 }
+
+/* Periodepagina compact: elk onderdeel één regel (naam, samenvatting, pijltje); de hele regel klapt open. */
+.fold {
+  gap: var(--s-2);
+}
+
+.fold-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 44px;
+  padding: var(--s-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.fold.is-open .fold-head {
+  border-bottom: 0;
+}
+
+.fold-title {
+  margin: 0;
+  flex: none;
+  font-size: var(--fs-md);
+}
+
+.fold-title button {
+  all: unset;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+/* De knop beslaat de hele regel, zodat een tik op de samenvatting ook openklapt. */
+.fold-title button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.fold-title button:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+.fold-summary {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Ingeklapte onderdelen na elkaar als één lijst: zonder de ruimte tussen onderdelen van de pagina. */
+.fold:not(.is-open) + .fold {
+  margin-top: calc(var(--s-6) * -1);
+}
+
+/* Agenda: de som achter het verwachte inkomen van een komende maand, op een eigen regel. */
+.agenda-income-sum {
+  display: block;
+}

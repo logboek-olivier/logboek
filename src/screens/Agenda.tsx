@@ -34,6 +34,8 @@ import { compactEur, dayNets, monthNet } from '../model/day-money'
 import type { MoneyTotals } from '../model/money'
 import { isoWeek } from '../model/weeks'
 import { monthOf, shiftMonth, sundayOf, todayIso } from '../basis/datum'
+import { monthTipEstimate } from '../model/salary'
+import { currentSettings } from '../model/settings'
 
 // Agenda: het overzicht van het seizoen. Maandraster met een kleur per dagsoort (optie gestreept), een balk met de
 // tripnaam over de dagen van elke trip, nm klein in het vakje en een stip voor termijnen. Vegen of de pijlen voor de
@@ -108,6 +110,7 @@ export function Agenda({ store, notify, onAdd, onLogbook }: { store: Store; noti
   const dueDates = useMemo(() => new Set(due.filter((i) => i.source !== 'trip').map((i) => i.date.slice(0, 10))), [due])
   // Afgesloten weken: een merkje op de zondag (de afsluiting staat op de dagkaart van die zondag).
   const closings = useCollection(store, 'weekreviews.json.enc')
+  const settingsRecords = useCollection(store, 'settings.json.enc')
   const closedSundays = useMemo(() => new Set(closings.filter((c) => closingFor(closings, c.start)).map((c) => sundayOf(c.start))), [closings])
   const weekdays = useMemo(() => {
     const names = new Intl.DateTimeFormat(lang === 'nl' ? 'nl-NL' : 'en-GB', { weekday: 'narrow' })
@@ -121,7 +124,9 @@ export function Agenda({ store, notify, onAdd, onLogbook }: { store: Store; noti
 
   const weeks = monthWeeks(month)
   const summary = monthSummary(index, month, today)
-  const income = showAmounts ? monthIncomeOutlook(index, transactions, month, today) : null
+  // Komende maanden: wat al binnen is + verwacht salaris + geschatte fooi, elk op de laatste dag van de trip.
+  const tipEur = showAmounts && month >= monthOf(today) ? monthTipEstimate(trips, legs, transactions, currentSettings(settingsRecords), month, today) : 0
+  const income = showAmounts ? monthIncomeOutlook(index, transactions, month, today, tipEur) : null
   // Geld per dag: netto (inkomsten min uitgaven) van het echte geld op zijn datum, voor de dagen in beeld; en de maand.
   const nets = showAmounts ? netsFor(transactions, weeks) : null
   const net = showAmounts ? monthNet(transactions, month) : null
@@ -282,6 +287,11 @@ export function Agenda({ store, notify, onAdd, onLogbook }: { store: Store; noti
           <span>
             {t(income.expected ? 'calendar.expectedIncome' : 'calendar.income')}: <strong>{formatMoney(income.eur, 'EUR')}</strong>
             {income.perWorkday !== null && <span className="muted"> · {t('calendar.perWorkday', { amount: formatMoney(income.perWorkday, 'EUR') })}</span>}
+            {income.expected && (income.salaryEur > 0 || income.tipEur > 0) && (
+              <span className="muted small agenda-income-sum">
+                {t('calendar.incomeSum', { received: formatMoney(income.receivedEur, 'EUR'), salary: formatMoney(income.salaryEur, 'EUR'), tip: formatMoney(income.tipEur, 'EUR') })}
+              </span>
+            )}
           </span>
         )}
       </div>

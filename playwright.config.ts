@@ -15,6 +15,12 @@ export default defineConfig({
     baseURL: 'http://localhost:4173/logboek/',
     // De tests lezen Nederlandse teksten; language.spec.ts test Engels apart.
     locale: 'nl-NL',
+    // De onderdelen van de periodepagina beginnen ingeklapt (src/components/Fold.tsx). De meeste tests gaan over wat erin
+    // staat, dus hier staan ze open; tests/e2e/compact.spec.ts test het inklappen zelf, met een lege opslag.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: 'http://localhost:4173', localStorage: [{ name: 'logboek-periode-open', value: JSON.stringify(['ritme', 'route', 'mensen', 'lesweek', 'berichten', 'lijsten', 'geld', 'notities']) }] }],
+    },
   },
   projects: [
     { name: 'mobiel', use: PHONE_360, testIgnore: WIDE },

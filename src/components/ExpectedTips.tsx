@@ -7,7 +7,7 @@ import { organisationOfTrip } from '../basis/organisatie'
 import { fooiStandaardZetten, verwachteFooiZetten } from '../domain/geld'
 import { nameWithCounter } from '../model/counters'
 import { getRates, subscribeRates } from '../model/rates'
-import { expectedTip, tipAverages, tripEnd } from '../model/salary'
+import { expectedTip, tipAverages, tipPerGuestAverages, tripEnd } from '../model/salary'
 import { currentSettings, defaultCurrency } from '../model/settings'
 import { tripKind } from '../model/trip-kind'
 import { endedFor } from '../model/trip-dates'
@@ -81,6 +81,7 @@ export function ExpectedTips({ store, notify }: { store: Store; notify: Notify }
   const rates = useSyncExternalStore(subscribeRates, getRates)
   const today = todayIso()
   const averages = tipAverages(trips, legs, transactions, today)
+  const perGuest = tipPerGuestAverages(trips, legs, transactions, today)
   // Komende werktrips (nog niet voorbij), eerstvolgende eerst.
   const upcoming = active(trips)
     .map((trip) => ({ trip, end: tripEnd(trip, legs) }))
@@ -129,7 +130,7 @@ export function ExpectedTips({ store, notify }: { store: Store; notify: Notify }
       )}
       <ul className="plain-list expected-tip-list">
         {upcoming.map(({ trip }) => {
-          const tip = expectedTip(trip, averages, settings, tripEnd(trip, legs), rates)
+          const tip = expectedTip(trip, averages, settings, tripEnd(trip, legs), rates, perGuest)
           const range = trip.startDate && trip.endDate ? formatDateRangeShort(trip.startDate, trip.endDate) : ''
           return (
             <li key={trip.id} className="expected-tip-row">

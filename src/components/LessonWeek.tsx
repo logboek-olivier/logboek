@@ -22,6 +22,7 @@ import type { Participant, Trip } from '../model/types'
 import { participantRole } from '../model/weeks'
 import type { Store } from '../storage/store'
 import { lesblokAfvinken, lesblokStudentWisselen, lescursussenZetten } from '../domain/training'
+import { useInFold } from './Fold'
 import { Icon } from './Icon'
 import { LessonPlanner } from './LessonPlanner'
 import type { Notify } from './EditSheets'
@@ -53,6 +54,7 @@ export function LessonWeek({ store, trip, notify, heading: Heading }: { store: S
   const [choosing, setChoosing] = useState<Participant | null>(null)
   const [view, setView] = useState<'afvinken' | 'planning'>(trip.lessonPlan ? 'planning' : 'afvinken')
   const without = list.filter((x) => x.student.courses.length === 0)
+  const inFold = useInFold()
 
   function tick(block: LessonBlock) {
     const wasDone = !!trip.lessonChecks?.[block.id]
@@ -63,7 +65,7 @@ export function LessonWeek({ store, trip, notify, heading: Heading }: { store: S
 
   return (
     <div className="section stack-sm lesson-week">
-      <Heading>{t('lesson.title')}</Heading>
+      {!inFold && <Heading>{t('lesson.title')}</Heading>}
       {list.length > 0 && (
         <div className="lesson-names lesson-students">
           {list.map(({ participant, student }) => (
