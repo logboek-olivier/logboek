@@ -75,7 +75,9 @@ export const SCHEMA_VERSION = 10
 // tellen en "Nog niet ontvangen" (`late`) bij het opslaan weggooien.
 // 18: kosten verdelen over weken (`spread` op een uitgave); een oudere build zou het veld bij het bewerken weggooien.
 // 19: potjes kosten (`costPots` in de instellingen, `potId` op een uitgave); een oudere build zou beide weggooien.
-export const WRITER_VERSION = 19
+// 20: het kladblok (notes.json.enc, een nieuw databestand). Een oudere build kent het bestand niet en zou een notitie
+// uit de geschiedenis niet kunnen terugzetten.
+export const WRITER_VERSION = 20
 
 let writer = WRITER_VERSION
 

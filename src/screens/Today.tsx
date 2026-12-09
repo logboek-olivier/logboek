@@ -1,5 +1,5 @@
 import { ReviewNotice, useReviewItems } from '../components/ReviewNotice'
-import { CalendarDays, Check, ChevronRight, LoaderCircle, NotebookPen, Pencil, Plane, Plus } from 'lucide-react'
+import { CalendarDays, Check, ChevronRight, LoaderCircle, Mic, NotebookPen, Pencil, Plane, Plus } from 'lucide-react'
 import { plannedFor, plannedNm } from '../model/routes'
 import { dayCountOf, missingDays, tripOfToday, weekView } from '../model/weeks'
 import { routeOf } from '../model/trip-route'
@@ -61,6 +61,7 @@ export function Today({
   onAdd,
   onAddExpense,
   onReminders,
+  onNotes,
   onReview,
 }: {
   store: Store
@@ -70,6 +71,8 @@ export function Today({
   /** Toevoegen → Uitgave (vanuit Uitgaven vandaag). */
   onAddExpense?: () => void
   onReminders: () => void
+  /** Het kladblok openen (Meer → Kladblok). */
+  onNotes?: () => void
   /** Meer → Nakijken (alleen het aantal staat op Vandaag). */
   onReview?: () => void
 }) {
@@ -196,6 +199,12 @@ export function Today({
         <button className={`btn${planned ? '' : ' primary'} log-day`} onClick={() => onAdd()}>
           <Icon icon={NotebookPen} />
           {t('today.logDay')}
+        </button>
+      )}
+      {onNotes && (
+        <button type="button" className="btn today-notes" onClick={onNotes}>
+          <Icon icon={Mic} />
+          {t('notes.screen')}
         </button>
       )}
       {running && <WeatherCard store={store} trip={running} />}

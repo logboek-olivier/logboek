@@ -4253,6 +4253,24 @@ textarea.note {
   font-variant-numeric: tabular-nums;
 }
 
+/* Kladblok (src/screens/Notes.tsx): in de lijst hoogstens vier regels per notitie, de hele tekst in de weergave. */
+.note-preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.note-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
 /* Wind en weer op Vandaag (src/components/WeatherCard.tsx): per dagdeel de wind groot, stoten, golven en regen klein. */
 .weather-card h2 {
   display: flex;

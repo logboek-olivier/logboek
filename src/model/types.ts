@@ -327,6 +327,17 @@ export interface MessageTemplate extends SyncRecord {
   text: string
 }
 
+/**
+ * Een notitie in het kladblok (notes.json.enc, Meer → Kladblok): vrije tekst, meestal ingesproken via de microfoon van
+ * het toetsenbord, met de dag waarop hij gemaakt is en de trip van die dag (als die er is). Om later te kopiëren.
+ */
+export interface Note extends SyncRecord {
+  /** jjjj-mm-dd */
+  date: string
+  text: string
+  tripId?: string
+}
+
 export interface Leg extends SyncRecord {
   tripId: string
   /** jjjj-mm-dd */
@@ -994,6 +1005,7 @@ export interface Collections {
   'history.json.enc': HistoryEntry
   'scenarios.json.enc': Scenario
   'templates.json.enc': MessageTemplate
+  'notes.json.enc': Note
 }
 
 export type CollectionPath = keyof Collections
@@ -1024,6 +1036,7 @@ export const COLLECTION_PATHS: readonly CollectionPath[] = [
   'history.json.enc',
   'scenarios.json.enc',
   'templates.json.enc',
+  'notes.json.enc',
 ]
 
 export function newId(): string {

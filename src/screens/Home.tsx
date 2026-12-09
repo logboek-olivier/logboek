@@ -40,6 +40,7 @@ const Maps = lazyComponent(() => import('./Maps').then((m) => m.Maps))
 const Goals = lazyComponent(() => import('./Goals').then((m) => m.Goals))
 const Vault = lazyComponent(() => import('./Vault').then((m) => m.Vault))
 const Career = lazyComponent(() => import('./Career').then((m) => m.Career))
+const Notes = lazyComponent(() => import('./Notes').then((m) => m.Notes))
 const Accounts = lazyComponent(() => import('./Accounts').then((m) => m.Accounts))
 const Agenda = lazyComponent(() => import('./Agenda').then((m) => m.Agenda))
 const Storage = lazyComponent(() => import('./Storage').then((m) => m.Storage))
@@ -82,6 +83,7 @@ const SCREEN_NAMES: Record<Screen, string> = {
   geschiedenis: 'Geschiedenis',
   berichten: 'Berichten',
   checklists: 'Checklists',
+  kladblok: 'Kladblok',
   periodes: 'Periodes',
 }
 
@@ -97,6 +99,14 @@ function shortcutTab(): AddTab | null {
   return value === 'inkomsten' || value === 'uitgave' || value === 'dag' || value === 'trip' || value === 'skill' ? value : null
 }
 
+/** Snelkoppeling op het app-icoon (?kladblok): opent het kladblok. De parameter verdwijnt direct uit de adresbalk. */
+function shortcutScreen(): Screen {
+  const params = new URLSearchParams(window.location.search)
+  if (!params.has('kladblok')) return 'vandaag'
+  window.history.replaceState(window.history.state, '', window.location.pathname)
+  return 'kladblok'
+}
+
 export function Home({ store }: { store: Store }) {
   // Organisaties en cursuspakketten van dit logboek (src/basis/organisatie.ts): vóór de schermen, bij elke wijziging.
   const settingsRecords = useCollection(store, 'settings.json.enc')
@@ -106,7 +116,7 @@ export function Home({ store }: { store: Store }) {
     setCurriculumPacks(Array.isArray(settings.curriculumPacks) ? settings.curriculumPacks : settings.startedEmpty ? [] : null)
   }, [settingsRecords])
   const [shortcut] = useState(shortcutTab)
-  const [screen, setScreenState] = useState<Screen>('vandaag')
+  const [screen, setScreenState] = useState<Screen>(shortcutScreen)
   const screenNow = useRef(screen)
   screenNow.current = screen
   const [toast, setToast] = useState<ToastMessage | null>(null)
@@ -281,7 +291,7 @@ export function Home({ store }: { store: Store }) {
     ? 'toevoegen'
     : screen === 'logboek'
       ? logbookFrom
-      : screen === 'statistieken' || screen === 'doelen' || screen === 'carriere' || screen === 'rekeningen' || screen === 'kluis' || screen === 'geld' || screen === 'termijnen' || screen === 'boten' || screen === 'plaatsen' || screen === 'kaarten' || screen === 'cursussen' || screen === 'archief' || screen === 'instellingen' || screen === 'opslag' || screen === 'nakijken' || screen === 'periodes' || screen === 'prullenbak' || screen === 'geschiedenis' || screen === 'berichten' || screen === 'checklists'
+      : screen === 'statistieken' || screen === 'doelen' || screen === 'carriere' || screen === 'rekeningen' || screen === 'kluis' || screen === 'geld' || screen === 'termijnen' || screen === 'boten' || screen === 'plaatsen' || screen === 'kaarten' || screen === 'cursussen' || screen === 'archief' || screen === 'instellingen' || screen === 'opslag' || screen === 'nakijken' || screen === 'periodes' || screen === 'prullenbak' || screen === 'geschiedenis' || screen === 'berichten' || screen === 'checklists' || screen === 'kladblok'
         ? 'meer'
         : screen
 
@@ -320,7 +330,7 @@ export function Home({ store }: { store: Store }) {
       <div className="screen" hidden={!!adding || conversion}>
       <SheetHost>
       {screen === 'vandaag' && (
-        <Today store={store} notify={notify} onSettings={() => select('instellingen')} onAdd={(init) => openAdd(init)} onAddExpense={() => openAdd(undefined, 'uitgave')} onReminders={() => select('termijnen')} onReview={() => select('nakijken')} />
+        <Today store={store} notify={notify} onSettings={() => select('instellingen')} onAdd={(init) => openAdd(init)} onAddExpense={() => openAdd(undefined, 'uitgave')} onReminders={() => select('termijnen')} onReview={() => select('nakijken')} onNotes={() => select('kladblok')} />
       )}
       {screen === 'week' && (
         <ThisWeek
@@ -368,6 +378,12 @@ export function Home({ store }: { store: Store }) {
         <>
           <BackToMore onBack={() => select('meer')} />
           <Places store={store} notify={notify} />
+        </>
+      )}
+      {screen === 'kladblok' && (
+        <>
+          <BackToMore onBack={() => select('meer')} />
+          <Notes store={store} notify={notify} />
         </>
       )}
       {screen === 'carriere' && (

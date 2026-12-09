@@ -441,6 +441,14 @@ test('upgrade: vorige release → deze release in dezelfde opslag → schoon app
     await page.getByRole('dialog').getByRole('button', { name: L('common.save') }).click()
     await expect.poll(() => puts('templates.json.enc'), { timeout: 20_000 }).toBeGreaterThan(templatePuts)
     await expectSynced(page)
+    // Kladblok (notes.json.enc, nieuw in december 2026): een notitie opslaan.
+    await expect(page.locator('.toast')).toHaveCount(0, { timeout: 15_000 })
+    const notePuts = puts('notes.json.enc')
+    await openMore(page, L('notes.screen'), L('nav.more'))
+    await page.getByLabel(L('notes.new')).fill('Nepnotitie upgrade')
+    await page.getByRole('button', { name: L('common.save') }).click()
+    await expect.poll(() => puts('notes.json.enc'), { timeout: 20_000 }).toBeGreaterThan(notePuts)
+    await expectSynced(page)
     await phone.close()
     await cleanDeviceReadsAll(browser, server, github, data)
     // Het schone apparaat leest ook de agenda: de nieuwe thuisdag staat als periode in periods.json.enc (periodemodel),

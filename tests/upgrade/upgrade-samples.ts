@@ -166,6 +166,11 @@ export const UPGRADE_SAMPLES: Record<string, Record<string, unknown>[]> = {
     // Het stappenplan (schemaversie 5): vanaf vandaag, eigen startwaarde, salaris en fooi apart per blok, een doel.
     { id: 'upg-scenario-2', name: 'Nepstappenplan', version: 2, startValue: 4000, endDate: '2028-06-30', blocks: [{ id: 'upg-blok-3', weeks: 12, incomePerWeek: 1300, salaryPerWeek: 1000, tipsPerWeek: 300, currency: 'EUR', costsPerWeek: 400 }, { id: 'upg-blok-4', weeks: 10, incomePerWeek: 1500, salaryPerWeek: 1200, tipsPerWeek: 300, trips: 10, salaryPerTrip: 1200, tipsPerTrip: 300, currency: 'EUR' }], goal: { kind: 'doel', amount: 25000, by: '2028-01-31', measure: 'verdiend' }, updatedAt: T, deletedAt: null },
   ],
+  // Kladblok (december 2026, schrijfversie 20): een notitie bij een trip en een losse notitie van meer regels.
+  'notes.json.enc': [
+    { id: 'upg-notitie-1', date: '2026-10-19', text: 'Nepgedachte bij de upgradeweek.', tripId: 'upg-trip-1', updatedAt: T, deletedAt: null },
+    { id: 'upg-notitie-2', date: '2026-10-20', text: 'Eerste regel.\nTweede regel.', updatedAt: T, deletedAt: null },
+  ],
   // Berichtengenerator (november 2026): een eigen sjabloon voor Yacht Week (Nederlands) en een eigen soort bericht.
   'templates.json.enc': [
     { id: 'upg-sjabloon-1', kind: 'introductie', lang: 'nl', organisation: 'yacht-week', tripType: 'skipper-charter', text: 'Hoi {guests}, we verzamelen bij {meetingPlace} om {meetingTime}.', updatedAt: T, deletedAt: null },
