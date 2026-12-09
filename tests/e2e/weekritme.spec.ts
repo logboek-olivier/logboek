@@ -58,7 +58,7 @@ test('Weekritme: punten per dag, afvinken, verplaatsen, eigen punt en Vandaag', 
   // Vandaag: de punten van vandaag, niet de evaluatie (gedaan).
   await page.getByRole('navigation').getByRole('button', { name: 'Vandaag', exact: true }).click()
   const today = page.locator('.rhythm-today')
-  await expect(today.getByRole('heading', { name: 'Weekritme vandaag' })).toBeVisible()
+  await expect(today.getByRole('heading', { name: 'Nu te doen' })).toBeVisible()
   await expect(today.getByRole('checkbox', { name: 'Gedaan: Check-in boot' })).toBeVisible()
   await expect(today.getByRole('checkbox', { name: 'Gedaan: Evaluatiegesprek' })).toHaveCount(0)
   await today.getByRole('checkbox', { name: 'Gedaan: Boodschappen' }).click()

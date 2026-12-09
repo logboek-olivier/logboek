@@ -30,7 +30,7 @@ test('Lesweek: cursussen per student, blok afvinken voor iedereen, één student
   await expect(page.locator('.period-actions').getByRole('button', { name: 'Periode verwijderen' })).toBeVisible()
 
   const week = page.locator('.lesson-week')
-  await expect(week.getByRole('heading', { name: 'Lesweek' })).toBeVisible()
+  await expect(page.locator('[data-fold="lesweek"]').getByRole('heading', { name: 'Lesweek' })).toBeVisible()
   await expect(week.getByText('Tik op een naam om de cursussen te kiezen.')).toBeVisible()
 
   // Cursussen: meerdere per student, met een spoor als snelkeuze.

@@ -2528,7 +2528,7 @@ export const nl = {
   'storage.file.templates': 'Berichtsjablonen',
   'key.file.notes': 'Kladblok',
   'rhythm.title': 'Weekritme',
-  'rhythm.today': 'Weekritme vandaag',
+  'rhythm.today': 'Nu te doen',
   'rhythm.task.introductie': (p: { trip: string }) => `Introductie ${p.trip}`,
   'rhythm.task.afsluiting': (p: { trip: string }) => `Afsluiting ${p.trip}`,
   'rhythm.task.check-in': 'Check-in boot',

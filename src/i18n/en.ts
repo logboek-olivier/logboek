@@ -2489,7 +2489,7 @@ export const en: Messages = {
   'storage.file.templates': 'Message templates',
   'key.file.notes': 'Notepad',
   'rhythm.title': 'Weekly routine',
-  'rhythm.today': 'Routine today',
+  'rhythm.today': 'To do now',
   'rhythm.task.introductie': (p) => `Introduction ${p.trip}`,
   'rhythm.task.afsluiting': (p) => `Wrap-up ${p.trip}`,
   'rhythm.task.check-in': 'Boat check-in',
