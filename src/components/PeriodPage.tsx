@@ -32,6 +32,7 @@ import { PeriodActions } from './PeriodMenu'
 import { PersonSheet } from './PersonSheet'
 import { LessonWeek } from './LessonWeek'
 import { TripMoneySection } from './TripMoney'
+import { WeekRhythm } from './WeekRhythm'
 import { useCollection } from './useCollection'
 import { useCounters } from './useCounters'
 import { LegView, ParticipantView, TransactionView } from './Views'
@@ -122,6 +123,9 @@ function WaterPeriod({ store, notify, mode, onEdit, onDeleted, planOpen = false,
               </button>
             </div>
           )}
+
+          {/* Weekritme: wat Olivier deze week doet, per dag (alleen bij werk met datums). */}
+          {view.kind === 'werk' && <WeekRhythm store={store} notify={notify} trip={trip} heading={Heading} />}
 
           {/* 2. Route en dagen */}
           <div className="section stack">

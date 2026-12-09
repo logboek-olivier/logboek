@@ -4,7 +4,7 @@ import { mockGithub } from './helpers/fake-github'
 import { collectConsoleErrors, createNewLogbook, expectNoHorizontalOverflow, fillBoat, openMore } from './helpers/logbook'
 
 // Berichtengenerator op 360 px: een sjabloon aanpassen (Meer → Berichten, invulvelden als chips), de introductie maken
-// vanaf de herinnering op Vandaag met een ontbrekende verzamelplaats, invullen, delen (nagebootst deelmenu) en
+// vanaf het weekritme op Vandaag met een ontbrekende verzamelplaats, invullen, delen (nagebootst deelmenu) en
 // "Verstuurd". De app verstuurt zelf niets. Alle namen en plaatsen zijn verzonnen.
 
 const L = (key: Parameters<typeof translate>[1], p?: unknown) => (translate as (l: 'nl', k: string, p?: unknown) => string)('nl', key, p)
@@ -21,7 +21,7 @@ async function shots(page: Page, name: string) {
 test.use({ locale: 'nl-NL', viewport: { width: 360, height: 800 } })
 
 test('bericht: sjabloon aanpassen, introductie met ontbrekende verzamelplaats invullen, delen en verstuurd', async ({ page }) => {
-  // Maandag 8 maart 2027; de trip begint donderdag 11 maart: de herinnering staat er (3 dagen vooraf).
+  // Maandag 8 maart 2027; de trip begint donderdag 11 maart: het weekritme toont de introductie (4 dagen vooraf).
   await page.clock.setSystemTime(new Date('2027-03-08T10:00:00'))
   // Nagebootst deelmenu van Android (Web Share API): onthoudt de tekst.
   await page.addInitScript(() => {
@@ -63,9 +63,9 @@ test('bericht: sjabloon aanpassen, introductie met ontbrekende verzamelplaats in
 
   // Vandaag: de herinnering. Bericht maken: de verzamelplaats ontbreekt en houdt delen tegen.
   await page.getByRole('navigation').getByRole('button', { name: L('nav.today'), exact: true }).click()
-  const reminder = page.locator('.msg-reminder', { hasText: L('msg.remind.introductie', { trip: 'YW #1 · Nepweek Berichten' }) })
+  const reminder = page.locator('.rhythm-today .rhythm-row', { hasText: L('rhythm.task.introductie', { trip: 'YW #1 · Nepweek Berichten' }) })
   await expect(reminder).toBeVisible()
-  await reminder.getByRole('button', { name: L('msg.open') }).click()
+  await reminder.locator('.rhythm-main').click()
   await expect(sheet.getByText(L('msg.missing', { field: L('msgField.meetingPlace') }))).toBeVisible()
   await expect(sheet.getByRole('button', { name: L('msg.share') })).toHaveCount(0)
   await expect(sheet.locator('.msg-preview')).not.toContainText('{')

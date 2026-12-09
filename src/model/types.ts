@@ -296,6 +296,25 @@ export interface Trip extends SyncRecord {
   lessonChecks?: Record<string, LessonCheck>
   /** Schrijfversie 16: de weekplanning van de lesweek (src/model/lesweek-plan.ts). */
   lessonPlan?: LessonPlan
+  /** Schrijfversie 20 (weekritme, src/model/weekritme.ts): per punt een andere dag, gedaan of overgeslagen. */
+  rhythm?: Record<string, RhythmMark>
+  /** Schrijfversie 20: eigen punten in het weekritme van deze trip. */
+  rhythmOwn?: RhythmOwn[]
+}
+
+/** Wat Olivier met een punt van het weekritme deed: een andere dag (jjjj-mm-dd), gedaan of overgeslagen (op een datum). */
+export interface RhythmMark {
+  date?: string
+  done?: string
+  skipped?: string
+}
+
+/** Een eigen punt in het weekritme van een trip. */
+export interface RhythmOwn {
+  id: string
+  title: string
+  /** jjjj-mm-dd */
+  date: string
 }
 
 /** De velden van een bericht die de app niet uit de trip, boot of plaatsen kan halen. */

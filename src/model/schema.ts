@@ -76,7 +76,8 @@ export const SCHEMA_VERSION = 10
 // 18: kosten verdelen over weken (`spread` op een uitgave); een oudere build zou het veld bij het bewerken weggooien.
 // 19: potjes kosten (`costPots` in de instellingen, `potId` op een uitgave); een oudere build zou beide weggooien.
 // 20: het kladblok (notes.json.enc, een nieuw databestand). Een oudere build kent het bestand niet en zou een notitie
-// uit de geschiedenis niet kunnen terugzetten.
+// uit de geschiedenis niet kunnen terugzetten. Ook het weekritme (`rhythm` en `rhythmOwn` op een trip): een oudere
+// build zou een verplaatst, afgevinkt of eigen punt bij het opslaan van de trip weggooien.
 export const WRITER_VERSION = 20
 
 let writer = WRITER_VERSION

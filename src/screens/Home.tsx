@@ -99,12 +99,16 @@ function shortcutTab(): AddTab | null {
   return value === 'inkomsten' || value === 'uitgave' || value === 'dag' || value === 'trip' || value === 'skill' ? value : null
 }
 
-/** Snelkoppeling op het app-icoon (?kladblok): opent het kladblok. De parameter verdwijnt direct uit de adresbalk. */
+/**
+ * Snelkoppeling op het app-icoon (?kladblok) of de link in een agenda-afspraak van het weekritme (?weekritme): opent het
+ * kladblok of Deze trip. De parameter verdwijnt direct uit de adresbalk.
+ */
 function shortcutScreen(): Screen {
   const params = new URLSearchParams(window.location.search)
-  if (!params.has('kladblok')) return 'vandaag'
+  const target: Screen | null = params.has('kladblok') ? 'kladblok' : params.has('weekritme') ? 'week' : null
+  if (!target) return 'vandaag'
   window.history.replaceState(window.history.state, '', window.location.pathname)
-  return 'kladblok'
+  return target
 }
 
 export function Home({ store }: { store: Store }) {

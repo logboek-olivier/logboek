@@ -5588,3 +5588,59 @@ button.drill-post {
 .true-cost-shares {
   padding-left: var(--s-4);
 }
+
+/* Weekritme (src/components/WeekRhythm.tsx): per dag de punten met een vakje, de regel (bericht maken, lijst openen)
+   en het agenda-icoon (andere dag of overslaan). */
+.rhythm-day + .rhythm-day {
+  margin-top: var(--s-2);
+}
+
+.rhythm-date {
+  margin: 0 0 var(--s-1);
+  font-weight: 600;
+}
+
+.rhythm-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.rhythm-row .rhythm-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.rhythm-check {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--border-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent-text);
+  padding: 0;
+}
+
+.rhythm-check[aria-checked='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.rhythm-row.is-done .row-main > span:first-child,
+.rhythm-row.is-skipped .row-main > span:first-child {
+  text-decoration: line-through;
+  color: var(--text-muted, inherit);
+}
+
+.rhythm-done-toggle {
+  align-self: flex-start;
+}
+
+.rhythm-delete {
+  margin-top: var(--s-4);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--border);
+}

@@ -24,7 +24,7 @@ import { buildIndex, dayInfo, dayLabelKey, stayTravel } from '../model/calendar'
 import { nmInYear } from '../model/derive'
 import { DueList, useDueItems } from './Deadlines'
 import { SalaryQuestions } from '../components/SalarySheets'
-import { MessageReminders } from '../components/MessageReminders'
+import { RhythmToday } from '../components/WeekRhythm'
 import { currentSettings, yearGoal } from '../model/settings'
 import { type Reminder, type Trip } from '../model/types'
 import { daysUntil, useSession } from '../session'
@@ -92,7 +92,8 @@ export function Today({
   const tokenDays = demo ? null : daysUntil(session.tokenExpiresAt, today)
   const tokenInvalid = status.kind === 'error' && status.code === 'token'
   // Termijnen: eigen deadlines en vervaldatums, de token en de volgende trip. De kluis voegt later documenten toe.
-  const due = useDueItems(store)
+  // Het weekritme staat op Vandaag in zijn eigen blok, niet nog eens bij de termijnen.
+  const due = useDueItems(store).filter((item) => item.source !== 'ritme')
   const trips = useCollection(store, 'trips.json.enc')
   const [addingReminder, setAddingReminder] = useState(false)
   // Alleen een trip waarin vandaag valt (Vandaag toont wat nu belangrijk is; een voorbije trip staat in Deze trip).
@@ -218,7 +219,7 @@ export function Today({
           </button>
         </div>
       )}
-      <MessageReminders store={store} notify={notify} />
+      <RhythmToday store={store} notify={notify} />
       <SalaryQuestions store={store} notify={notify} />
       {onReview && !demo && <ReviewNotice count={reviewCount} onOpen={onReview} />}
       <WeekClose store={store} index={index} today={today} notify={notify} />

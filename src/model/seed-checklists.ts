@@ -54,6 +54,17 @@ export const SEED_CHECKLISTS: Checklist[] = [
     ["Foto's van de staat bij teruggave", 'Photos of the condition at return'],
     ['Borg en papieren afgerond', 'Deposit and papers settled'],
   ]),
+  // Boodschappen: elke week dezelfde basis, in het weekritme op de startdag (src/model/weekritme.ts).
+  list('seed-boodschappen', { nl: 'Boodschappen basis', en: 'Provisioning essentials' }, WITH_GUESTS, [
+    ['Drinkwater', 'Drinking water'],
+    ['Koffie, thee en melk', 'Coffee, tea and milk'],
+    ['Brood en ontbijt', 'Bread and breakfast'],
+    ['Fruit en snacks', 'Fruit and snacks'],
+    ['Ijs voor de koelbox', 'Ice for the cool box'],
+    ['Toiletpapier en keukenrol', 'Toilet paper and kitchen roll'],
+    ['Afwasmiddel, sponzen en vuilniszakken', 'Washing-up liquid, sponges and bin bags'],
+    ['Zonnebrand en after-sun', 'Sunscreen and after-sun'],
+  ]),
   list('seed-paklijst-charter', { nl: 'Paklijst skipper charter', en: 'Packing list skipper charter' }, ['skipper-charter'], [
     ['Paspoort en vaarbewijzen', 'Passport and certificates'],
     ['Zeilkleding en zeilhandschoenen', 'Sailing clothes and gloves'],
