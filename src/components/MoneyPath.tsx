@@ -9,7 +9,9 @@ import type { Undo } from '../domain/commit'
 import { salaryOf, salaryState, salaryStatus, type SalaryState } from '../domain/geldmodel'
 import { expectedPayout, expectedSalary, minimumPayout, openSalaryTrips, payoutQuestions, payoutSuggestion, type PayoutQuestion } from '../model/money-path'
 import { getRates, subscribeRates } from '../model/rates'
-import { salaryDefault, tripEnd } from '../model/salary'
+import { expectedTip, salaryDefault, tipAverages, tipPerGuestAverages, tripEnd } from '../model/salary'
+import { organisationOfTrip } from '../basis/organisatie'
+import { AmountCell } from './ExpectedTips'
 import { weekView } from '../model/weeks'
 import { currentSettings, defaultCurrency } from '../model/settings'
 import { CURRENCIES, type Currency, type Leg, type Organisation, type SalaryStatus, type Transaction, type Trip } from '../model/types'
@@ -19,7 +21,7 @@ import { Icon } from './Icon'
 import { Sheet } from './Sheet'
 import { useCollection } from './useCollection'
 import { useCounters } from './useCounters'
-import { salarisLaterVragen, salarisOpslaan, uitbetalingInvoeren } from '../domain/geld'
+import { salarisLaterVragen, salarisOpslaan, uitbetalingInvoeren, verwachteFooiZetten } from '../domain/geld'
 import { amountInput, parseAmount, round2 } from '../basis/bedrag'
 import { todayIso } from '../basis/datum'
 import { organisationChoices } from '../basis/organisatie'
@@ -410,8 +412,12 @@ export function MonthSalaries({ store, month, showAmounts, notify }: { store: St
   const legs = useCollection(store, 'legs.json.enc')
   const transactions = useCollection(store, 'transactions.json.enc')
   const counters = useCounters(store)
+  const settings = currentSettings(useCollection(store, 'settings.json.enc'))
+  const rates = useSyncExternalStore(subscribeRates, getRates)
   const [editing, setEditing] = useState<Trip | null>(null)
   const today = todayIso()
+  const averages = tipAverages(active(trips), legs, transactions, today)
+  const perGuest = tipPerGuestAverages(active(trips), legs, transactions, today)
   // Alleen tochten waar salaris bij hoort: met een organisatie of al een salaris (eigen zeilen of trainen niet).
   const inMonth = active(trips)
     .filter((x) => salaryOf(x.id, transactions) || (x.organisation && x.organisation !== 'eigen'))
@@ -425,6 +431,9 @@ export function MonthSalaries({ store, month, showAmounts, notify }: { store: St
       <ul className="plain-list">
         {inMonth.map(({ trip }) => {
           const { state } = tripSalary(trip, legs, transactions, today)
+          const end = tripEnd(trip, legs)
+          // Een trip die nog niet voorbij is: de verwachte fooi eronder, direct in te typen (leeg = standaard of gemiddelde).
+          const tip = showAmounts && end && end >= today ? expectedTip(trip, averages, settings, end, rates, perGuest) : null
           return (
             <li key={trip.id}>
               <button type="button" className="row month-salary" onClick={() => setEditing(trip)}>
@@ -433,6 +442,22 @@ export function MonthSalaries({ store, month, showAmounts, notify }: { store: St
                 <span className="muted small">{salaryStateLabel(state)}</span>
                 {showAmounts && <span className="num small">{salaryAmountText(trip, transactions)}</span>}
               </button>
+              {showAmounts && end && end >= today && (
+                <div className="row month-tip">
+                  <span className="grow muted small">
+                    {t('salary.tipEstimate')}
+                    {tip ? ` · ${formatMoney(tip.eur, 'EUR')}` : ` · ${t('expectedTips.none')}`}
+                  </span>
+                  <AmountCell
+                    key={`${trip.id}-${trip.expectedTip?.amount ?? ''}-${trip.expectedTip?.currency ?? ''}`}
+                    label={t('expectedTips.forTrip', { name: trip.name })}
+                    value={trip.expectedTip}
+                    currency={trip.expectedTip?.currency ?? settings.tipDefaults?.[organisationOfTrip(trip)]?.currency ?? defaultCurrency(settings, 'fooi')}
+                    placeholder=""
+                    onCommit={(v) => void verwachteFooiZetten(store, trip.id, v).then((undo) => notify(t('expectedTips.saved'), undo))}
+                  />
+                </div>
+              )}
             </li>
           )
         })}

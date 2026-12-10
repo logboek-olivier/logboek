@@ -1772,6 +1772,7 @@ export const nl = {
   'payout.day': 'Rond dag',
   'salary.tripSaved': 'Salaris opgeslagen',
   'salary.tripTitle': (p: { trip: string }) => `Salaris van ${p.trip}`,
+  'salary.tipEstimate': 'Fooi (schatting)',
   'salary.thisMonth': 'Salaris deze maand',
   'payout.partLabel': 'Uitbetaling',
   'payout.part': (p: { n: number }) => (p.n === 1 ? 'Eén uitbetaling voor 1 trip' : `Deel van één uitbetaling voor ${p.n} trips`),

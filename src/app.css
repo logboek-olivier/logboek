@@ -4529,6 +4529,37 @@ textarea.note {
   cursor: pointer;
 }
 
+.month-salaries li:has(.month-tip) .month-salary {
+  border-bottom: none;
+}
+
+.month-tip {
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-2);
+  padding: 0 0 var(--s-2) var(--s-5);
+  border-bottom: 1px solid var(--border);
+}
+
+.month-tip > .grow {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
+.month-tip .amount-currency {
+  align-items: center;
+}
+
+.month-tip .amount {
+  width: 6em;
+  min-height: 40px;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-regular);
+}
+
+.month-tip select {
+  min-height: 40px;
+}
+
 .payout-trip .grow {
   min-width: 0;
 }
@@ -5167,7 +5198,7 @@ button.drill-post {
 .scenario-kpis .stats-hero-item .kpi-detail {
   color: var(--text-muted);
   font-size: var(--fs-sm);
-  font-weight: var(--fw-regular, 400);
+  font-weight: var(--fw-regular);
 }
 
 /* Vandaag: de uitgaven van vandaag, de laatste drie; bedragen pas na een tik. */

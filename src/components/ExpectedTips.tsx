@@ -25,7 +25,7 @@ import { useCounters } from './useCounters'
 // het scenario ("De planning") rekenen met dezelfde verwachting (`expectedTip` in src/model/salary.ts).
 
 /** Een bedrag om in te typen: opslaan bij het verlaten van het veld of Enter; leeg = geen eigen bedrag. */
-function AmountCell({ label, value, currency, placeholder, onCommit }: { label: string; value: SalaryDefault | undefined; currency: Currency; placeholder: string; onCommit: (value: SalaryDefault | null) => void }) {
+export function AmountCell({ label, value, currency, placeholder, onCommit }: { label: string; value: SalaryDefault | undefined; currency: Currency; placeholder: string; onCommit: (value: SalaryDefault | null) => void }) {
   const [text, setText] = useState(value ? amountInput(value.amount) : '')
   const [cur, setCur] = useState<Currency>(value?.currency ?? currency)
   const parsed = text.trim() === '' ? null : parseStand(text, getLang())

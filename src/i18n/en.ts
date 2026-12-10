@@ -1734,6 +1734,7 @@ export const en: Messages = {
   'payout.day': 'Around day',
   'salary.tripSaved': 'Salary saved',
   'salary.tripTitle': (p) => `Salary for ${p.trip}`,
+  'salary.tipEstimate': 'Tips (estimate)',
   'salary.thisMonth': 'Salary this month',
   'payout.partLabel': 'Payment',
   'payout.part': (p) => (p.n === 1 ? 'One payment for 1 trip' : `Part of one payment for ${p.n} trips`),
