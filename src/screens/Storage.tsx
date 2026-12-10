@@ -57,6 +57,7 @@ export const FILE_NAME: Record<CollectionPath, MessageKey> = {
   'periods.json.enc': 'storage.file.periods',
   'history.json.enc': 'storage.file.history',
   'templates.json.enc': 'storage.file.templates',
+  'notes.json.enc': 'storage.file.notes',
 }
 
 const STATE_LABEL: Record<FileState, MessageKey> = {

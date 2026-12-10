@@ -54,7 +54,7 @@ export type Token = (typeof TOKENS)[number]
 /** Velden die de app zelf niet weet en die per trip (en als standaard per organisatie) in te vullen zijn. */
 export const FIELD_TOKENS: readonly MessageField[] = MESSAGE_FIELDS
 
-export const DEFAULT_INTRO_DAYS = 3
+export const DEFAULT_INTRO_DAYS = 4
 export const MAX_TEMPLATE_LENGTH = 4000
 const MAX_FIELD_LENGTH = 120
 

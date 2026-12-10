@@ -191,9 +191,9 @@ describe('opslaan via opdrachten', () => {
 
 describe('herinnering op Vandaag', () => {
   const trips = [TRIP]
-  it('introductie vanaf X dagen vóór de start (standaard 3, per organisatie in te stellen), afsluiting op de laatste dag', () => {
-    expect(messageReminders(trips, [], {}, '2026-11-10')).toEqual([])
-    expect(messageReminders(trips, [], {}, '2026-11-11').map((r) => r.kind)).toEqual(['introductie'])
+  it('introductie vanaf X dagen vóór de start (standaard 4, per organisatie in te stellen), afsluiting op de laatste dag', () => {
+    expect(messageReminders(trips, [], {}, '2026-11-09')).toEqual([])
+    expect(messageReminders(trips, [], {}, '2026-11-10').map((r) => r.kind)).toEqual(['introductie'])
     expect(messageReminders(trips, [], {}, '2026-11-14').map((r) => r.kind)).toEqual(['introductie'])
     expect(messageReminders(trips, [], {}, '2026-11-15')).toEqual([])
     expect(messageReminders(trips, [], { messageDefaults: { 'yacht-week': { introDaysBefore: 5 } } }, '2026-11-09').map((r) => r.kind)).toEqual(['introductie'])

@@ -471,22 +471,34 @@ export function monthIncome(index: CalendarIndex, transactions: readonly Transac
 
 /**
  * Inkomen van een maand voor de agenda: een voorbije maand wat er echt binnenkwam (`monthIncome`); de lopende en
- * komende maanden het verwachte inkomen: wat al binnen is plus het verwachte salaris van die maand (salaris komt pas
- * na de trip, dus "ontvangen" zou daar 0 zijn). Geen geschatte fooi. Per werkdag over alle werkdagen van de maand.
+ * komende maanden het verwachte inkomen als som: wat al binnen is + het verwachte salaris van die maand + de geschatte
+ * fooi (`tipEur`, uit `monthTipEstimate`). Salaris en fooi tellen op de laatste dag van de trip. Per werkdag over alle
+ * werkdagen van de maand.
  */
-export function monthIncomeOutlook(index: CalendarIndex, transactions: readonly Transaction[], month: string, today: string = todayIso()): WorkdayIncome & { expected: boolean } {
-  if (month < monthOf(today)) return { ...monthIncome(index, transactions, month, today), expected: false }
+export function monthIncomeOutlook(
+  index: CalendarIndex,
+  transactions: readonly Transaction[],
+  month: string,
+  today: string = todayIso(),
+  tipEur = 0,
+): WorkdayIncome & { expected: boolean; receivedEur: number; salaryEur: number; tipEur: number } {
+  if (month < monthOf(today)) {
+    const past = monthIncome(index, transactions, month, today)
+    return { ...past, expected: false, receivedEur: past.eur, salaryEur: 0, tipEur: 0 }
+  }
   let workdays = 0
   for (let d = `${month}-01`; monthOf(d) === month; d = addDays(d, 1)) if (isWorkday(dayInfo(index, d, today))) workdays++
   const inMonth = active(transactions).filter((tx) => tx.date.slice(0, 7) === month)
-  let cents = Math.round(totals(inMonth).incomeEur * 100)
+  const received = Math.round(totals(inMonth).incomeEur * 100)
+  let salary = 0
   for (const tx of inMonth) {
     if (tx.kind !== 'loon' || salaryStatus(tx) !== 'verwacht' || !(tx.amount > 0)) continue
     const eur = eurOf(tx)
-    if (eur !== null) cents += Math.round(eur * 100)
+    if (eur !== null) salary += Math.round(eur * 100)
   }
-  const eur = cents / 100
-  return { month, workdays, eur, perWorkday: workdays > 0 ? round2(eur / workdays) : null, expected: true }
+  const tip = Math.round(tipEur * 100)
+  const eur = (received + salary + tip) / 100
+  return { month, workdays, eur, perWorkday: workdays > 0 ? round2(eur / workdays) : null, expected: true, receivedEur: received / 100, salaryEur: salary / 100, tipEur: tip / 100 }
 }
 
 /** De laatste `count` maanden, nieuwste eerst, voor de tabel onder Geld. */

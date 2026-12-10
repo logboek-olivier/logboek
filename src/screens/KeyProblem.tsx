@@ -204,6 +204,7 @@ const FILE_LABEL: Record<CollectionPath, MessageKey> = {
   'periods.json.enc': 'key.file.periods',
   'history.json.enc': 'key.file.history',
   'templates.json.enc': 'key.file.templates',
+  'notes.json.enc': 'key.file.notes',
 }
 
 /** Paden als leesbare opsomming ("Fooien en kosten, Instellingen en Studenten"). */

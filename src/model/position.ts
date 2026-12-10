@@ -7,7 +7,7 @@ import { eurOf, totals } from './money'
 import { booked } from '../domain/geldmodel'
 import { payoutRule } from './money-path'
 import { eurValue, toEur, type EurAmount, type RatesFile } from './rates'
-import { expectedTip, tipAverages, tripEnd } from './salary'
+import { expectedTip, tipAverages, tipPerGuestAverages, tripEnd } from './salary'
 import { salaryStatus } from '../domain/geldmodel'
 import type { Account, AccountKind, Balance, Claim, CostDayType, Currency, FixedCost, Leg, Organisation, ScenarioOneOff, Settings, Transaction, Trip } from './types'
 import { endedFor } from './trip-dates'
@@ -487,6 +487,7 @@ export function forecast(
   // Binnen de gekozen periode: alleen wat er tot en met `to` binnenkomt of afgaat.
   const inRange = (date: string) => !range || date <= range.to
   const averages = tipAverages(trips, legs, transactions, today)
+  const perGuest = tipPerGuestAverages(trips, legs, transactions, today)
   // Alles in de vooruitblik valt na vandaag: wat vandaag al telt, zit in de netto waarde van vandaag.
   const tomorrow = addDays(today, 1)
   for (const trip of active(trips)) {
@@ -509,7 +510,7 @@ export function forecast(
     }
     const tipDate = end > today ? end : tomorrow
     // De verwachte fooi: per trip ingevuld, anders de standaard van de organisatie, anders het eigen gemiddelde.
-    const tip = expectedTip(trip, averages, settings, end, rates)
+    const tip = expectedTip(trip, averages, settings, end, rates, perGuest)
     if (tip !== undefined && inRange(tipDate)) {
       const already = booked(transactions)
         .filter((tx) => tx.kind === 'fooi' && tx.tripId === trip.id)

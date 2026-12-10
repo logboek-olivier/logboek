@@ -58,8 +58,10 @@ for (const lang of ['nl', 'en'] as Lang[]) {
 
       // Deze trip: vaste volgorde van de onderdelen.
       await nav.getByRole('button', { name: L('nav.week'), exact: true }).click()
+      // Werk: eerst het weekritme, dan route en dagen (elk onderdeel één regel, src/components/Fold.tsx).
       const headings = page.locator('.period-page > .section > h2, .period-page > .section h2:first-child')
-      await expect(headings.first()).toHaveText(L('period.routeAndDays'))
+      await expect(headings.first()).toHaveText(L('rhythm.title'))
+      await expect(headings.nth(1)).toHaveText(L('period.routeAndDays'))
       const order = await page.locator('.period-page h2').allTextContents()
       const at = (text: string) => order.indexOf(text)
       expect(at(L('period.routeAndDays'))).toBeGreaterThanOrEqual(0)
@@ -98,7 +100,8 @@ for (const lang of ['nl', 'en'] as Lang[]) {
       await nav.getByRole('button', { name: L('nav.calendar'), exact: true }).click()
       await day(15).click()
       await sheet.locator('.day-view-trip').click()
-      await expect(sheet.locator('.period-page h3').first()).toHaveText(L('period.routeAndDays'))
+      await expect(sheet.locator('.period-page h3').first()).toHaveText(L('rhythm.title'))
+      await expect(sheet.locator('.period-page h3').nth(1)).toHaveText(L('period.routeAndDays'))
       await expect(sheet.locator('.leg-row')).toHaveCount(1)
       await shots(page, 'tripoverzicht', lang)
       expect(errors).toEqual([])

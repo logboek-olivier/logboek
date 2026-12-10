@@ -33,7 +33,7 @@ export interface DueItem {
   title: string
   date: string
   kind: ReminderKind | 'trip'
-  source: 'eigen' | 'token' | 'trip' | 'document' | 'career'
+  source: 'eigen' | 'token' | 'trip' | 'document' | 'career' | 'ritme'
   repeat?: ReminderRepeat
 }
 

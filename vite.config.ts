@@ -62,6 +62,7 @@ export default defineConfig({
           { name: 'Dag loggen', short_name: 'Dag', url: '/logboek/?toevoegen=dag', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
           { name: 'Inkomsten', short_name: 'Inkomsten', url: '/logboek/?toevoegen=inkomsten', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
           { name: 'Uitgave', short_name: 'Uitgave', url: '/logboek/?toevoegen=uitgave', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'Kladblok', short_name: 'Kladblok', url: '/logboek/?kladblok', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
         ],
       },
       workbox: {

@@ -30,7 +30,7 @@ test('Lesweek: cursussen per student, blok afvinken voor iedereen, één student
   await expect(page.locator('.period-actions').getByRole('button', { name: 'Periode verwijderen' })).toBeVisible()
 
   const week = page.locator('.lesson-week')
-  await expect(week.getByRole('heading', { name: 'Lesweek' })).toBeVisible()
+  await expect(page.locator('[data-fold="lesweek"]').getByRole('heading', { name: 'Lesweek' })).toBeVisible()
   await expect(week.getByText('Tik op een naam om de cursussen te kiezen.')).toBeVisible()
 
   // Cursussen: meerdere per student, met een spoor als snelkeuze.
@@ -98,8 +98,8 @@ test('Lesweek: cursussen per student, blok afvinken voor iedereen, één student
   const first = week.locator('.lesson-day').first()
   await first.getByRole('button', { name: /Wind normaal/ }).click()
   await expect(first.getByRole('button', { name: /Veel wind/ })).toBeVisible()
-  await first.getByRole('button', { name: 'Steiger' }).click()
-  await expect(first.getByRole('button', { name: 'Steiger' })).toHaveAttribute('aria-pressed', 'true')
+  await first.getByRole('button', { name: 'Steiger', exact: true }).and(first.locator('[aria-pressed]')).click()
+  await expect(first.getByRole('button', { name: 'Steiger', exact: true }).and(first.locator('[aria-pressed]'))).toHaveAttribute('aria-pressed', 'true')
   await week.getByRole('button', { name: 'Nieuw voorstel vanaf vandaag' }).click()
   await expect(page.locator('.toast')).toContainText('Nieuw voorstel vanaf vandaag')
   // Wat al gedaan is, komt niet opnieuw in de planning en staat niet bij "Niet ingepland".

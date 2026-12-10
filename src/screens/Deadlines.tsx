@@ -1,10 +1,12 @@
-import { Briefcase, CalendarClock, FileText, Plane, Plus, KeyRound } from 'lucide-react'
+import { Briefcase, CalendarClock, FileText, ListChecks, Plane, Plus, KeyRound } from 'lucide-react'
 import { Suspense, useState } from 'react'
 import type { Notify } from '../components/EditSheets'
 import { Icon } from '../components/Icon'
 import { useIsDemo } from '../components/DemoBar'
 import { lazyComponent } from '../lazy'
 import { careerDueItems } from '../model/career'
+import { useRhythm, useRhythmTitle } from '../components/WeekRhythm'
+import { rhythmDueItems } from '../model/weekritme'
 import { documentDueItems } from '../model/documents'
 import { useCollection } from '../components/useCollection'
 import { formatDate } from '../format'
@@ -42,6 +44,8 @@ export function useDueItems(store: Store): DueItem[] {
   if (!demo) extra.push(...documentDueItems(documents))
   // Carrière: de volgende actie van een lopende sollicitatie.
   extra.push(...careerDueItems(useCollection(store, 'career.json.enc')))
+  // Weekritme: open punten van de komende twee weken (en wat te laat is maar nog zin heeft).
+  extra.push(...rhythmDueItems(useRhythm(store), todayIso(), useRhythmTitle(store)))
   return dueItems(reminders, extra)
 }
 
@@ -65,7 +69,7 @@ export function DueList({ store, items, notify, onToken, discreet = false }: { s
       <ul className="rows due-list">
         {items.map((item) => {
           const days = daysUntil(item.date, today) ?? 0
-          const icon = item.source === 'token' ? KeyRound : item.source === 'trip' ? Plane : item.source === 'document' ? FileText : item.source === 'career' ? Briefcase : CalendarClock
+          const icon = item.source === 'token' ? KeyRound : item.source === 'trip' ? Plane : item.source === 'document' ? FileText : item.source === 'career' ? Briefcase : item.source === 'ritme' ? ListChecks : CalendarClock
           const content = (
             <>
               <Icon icon={icon} />

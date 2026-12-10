@@ -9,6 +9,7 @@ import { keepUnknownFields, type Currency, type Leg, type Organisation, type Sal
 import { weekView } from './weeks'
 import { endedFor } from './trip-dates'
 import { round2 } from '../basis/bedrag'
+import { guestCountOf } from './guests'
 import { organisationOfTrip, sourceForPeriod } from '../basis/organisatie'
 
 // Salaris per tocht (Olivier wordt per tocht betaald): precies één transactie van soort loon bij de tocht, met een status
@@ -247,10 +248,51 @@ export function tipAverages(trips: readonly Trip[], legs: readonly Leg[], transa
 }
 
 /**
- * De verwachte fooi van een komende trip in euro: wat Olivier voor deze trip invulde, anders zijn standaardfooi voor
- * de organisatie (Geld → Verwacht → Gepland), anders het eigen gemiddelde. Undefined zonder verwachting of zonder koers.
+ * Per organisatie de gemiddelde fooi per gast: de fooi van voorbije trips met een bekend aantal gasten (de deelnemers,
+ * anders het ingevulde aantal), gedeeld door hun gasten. Zoals `tipAverages` vanaf de eerste trip met fooi: een trip
+ * zonder fooi telt daarna mee als 0, zodat één goede week geen te hoog gemiddelde geeft.
  */
-export function expectedTip(trip: Trip, averages: Record<string, number>, settings: Settings | null, date: string, rates: RatesFile | null = getRates()): { eur: number; source: 'trip' | 'standaard' | 'gemiddelde' } | undefined {
+export function tipPerGuestAverages(trips: readonly Trip[], legs: readonly Leg[], transactions: readonly Transaction[], today: string): Record<string, number> {
+  const tipsByTrip = new Map<string, number>()
+  for (const tx of booked(transactions)) {
+    if (tx.kind !== 'fooi' || !tx.tripId) continue
+    const eur = eurOf(tx)
+    if (eur === null) continue
+    tipsByTrip.set(tx.tripId, (tipsByTrip.get(tx.tripId) ?? 0) + eur)
+  }
+  const ended = new Map<string, { end: string; tip: number | undefined; guests: number }[]>()
+  for (const x of active(trips)) {
+    const org = organisationOfTrip(x)
+    const guests = guestCountOf(x)
+    if (org === 'overig' || guests === 0) continue
+    const end = tripEnd(x, legs)
+    if (!end || end >= today) continue
+    ended.set(org, [...(ended.get(org) ?? []), { end, tip: tipsByTrip.get(x.id), guests }])
+  }
+  const out: Record<string, number> = {}
+  for (const [org, list] of ended) {
+    const tipped = list.filter((e) => e.tip !== undefined)
+    if (tipped.length === 0) continue
+    const first = tipped.reduce((a, e) => (e.end < a ? e.end : a), tipped[0]!.end)
+    const counted = list.filter((e) => e.end >= first)
+    out[org] = round2(counted.reduce((n, e) => n + (e.tip ?? 0), 0) / counted.reduce((n, e) => n + e.guests, 0))
+  }
+  return out
+}
+
+/**
+ * De verwachte fooi van een komende trip in euro: wat Olivier voor deze trip invulde, anders zijn standaardfooi voor
+ * de organisatie (Geld → Verwacht → Gepland), anders bij een bekend aantal gasten het eigen gemiddelde per gast maal
+ * de gasten, anders het eigen gemiddelde per trip. Undefined zonder verwachting of zonder koers.
+ */
+export function expectedTip(
+  trip: Trip,
+  averages: Record<string, number>,
+  settings: Settings | null,
+  date: string,
+  rates: RatesFile | null = getRates(),
+  perGuest: Record<string, number> = {},
+): { eur: number; source: 'trip' | 'standaard' | 'gasten' | 'gemiddelde' } | undefined {
   const own = trip.expectedTip
   if (own && Number.isFinite(own.amount) && own.amount >= 0) {
     const hit = toEur(own.amount, own.currency, date, rates)
@@ -262,6 +304,9 @@ export function expectedTip(trip: Trip, averages: Record<string, number>, settin
     const hit = toEur(def.amount, def.currency, date, rates)
     return hit ? { eur: round2(hit.eur), source: 'standaard' } : undefined
   }
+  const guests = guestCountOf(trip)
+  const perGuestAvg = perGuest[org]
+  if (guests > 0 && perGuestAvg !== undefined) return { eur: round2(perGuestAvg * guests), source: 'gasten' }
   const avg = averages[org]
   return avg === undefined ? undefined : { eur: avg, source: 'gemiddelde' }
 }
@@ -294,6 +339,7 @@ export function salaryOutlook(trips: readonly Trip[], legs: readonly Leg[], tran
   const live = active(trips)
   const byId = new Map(live.map((x) => [x.id, x]))
   const averages = tipAverages(live, legs, transactions, today)
+  const perGuest = tipPerGuestAverages(live, legs, transactions, today)
   const other: Partial<Record<Currency, number>> = {}
   // Alleen het salaris van tochten die er nog zijn (zoals Mijn positie en de vooruitblik).
   const expected = expectedSalaries(transactions)
@@ -327,7 +373,7 @@ export function salaryOutlook(trips: readonly Trip[], legs: readonly Leg[], tran
     else row.receivedEur = round2(row.receivedEur + eur)
   }
   for (const e of upcoming) {
-    const tip = expectedTip(e.trip, averages, settings, e.end, rates)
+    const tip = expectedTip(e.trip, averages, settings, e.end, rates, perGuest)
     const row = at(monthOf(e.end))
     if (!tip || !row) continue
     row.tipEstimateEur = round2(row.tipEstimateEur + tip.eur)
@@ -340,4 +386,27 @@ export function salaryOutlook(trips: readonly Trip[], legs: readonly Leg[], tran
     other,
     tipAverages: averages,
   }
+}
+
+/**
+ * De geschatte fooi van een maand voor het maandoverzicht in de agenda: per trip die in die maand eindigt en nog niet
+ * voorbij is (eindigt vandaag of later), de verwachte fooi (`expectedTip`) min wat er voor die trip al binnenkwam. Fooi
+ * telt op de laatste dag van de trip, zoals het salaris. Zonder koers telt een trip niet mee.
+ */
+export function monthTipEstimate(trips: readonly Trip[], legs: readonly Leg[], transactions: readonly Transaction[], settings: Settings | null, month: string, today: string, rates: RatesFile | null = getRates()): number {
+  const live = active(trips)
+  const averages = tipAverages(live, legs, transactions, today)
+  const perGuest = tipPerGuestAverages(live, legs, transactions, today)
+  let cents = 0
+  for (const trip of live) {
+    const end = tripEnd(trip, legs)
+    if (!end || end < today || monthOf(end) !== month) continue
+    const tip = expectedTip(trip, averages, settings, end, rates, perGuest)
+    if (!tip) continue
+    const already = booked(transactions)
+      .filter((tx) => tx.kind === 'fooi' && tx.tripId === trip.id)
+      .reduce((n, tx) => n + (eurOf(tx) ?? 0), 0)
+    cents += Math.max(0, Math.round((tip.eur - already) * 100))
+  }
+  return cents / 100
 }

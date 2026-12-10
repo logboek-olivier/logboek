@@ -296,6 +296,25 @@ export interface Trip extends SyncRecord {
   lessonChecks?: Record<string, LessonCheck>
   /** Schrijfversie 16: de weekplanning van de lesweek (src/model/lesweek-plan.ts). */
   lessonPlan?: LessonPlan
+  /** Schrijfversie 20 (weekritme, src/model/weekritme.ts): per punt een andere dag, gedaan of overgeslagen. */
+  rhythm?: Record<string, RhythmMark>
+  /** Schrijfversie 20: eigen punten in het weekritme van deze trip. */
+  rhythmOwn?: RhythmOwn[]
+}
+
+/** Wat Olivier met een punt van het weekritme deed: een andere dag (jjjj-mm-dd), gedaan of overgeslagen (op een datum). */
+export interface RhythmMark {
+  date?: string
+  done?: string
+  skipped?: string
+}
+
+/** Een eigen punt in het weekritme van een trip. */
+export interface RhythmOwn {
+  id: string
+  title: string
+  /** jjjj-mm-dd */
+  date: string
 }
 
 /** De velden van een bericht die de app niet uit de trip, boot of plaatsen kan halen. */
@@ -325,6 +344,17 @@ export interface MessageTemplate extends SyncRecord {
   organisation?: Organisation
   tripType?: WeekType
   text: string
+}
+
+/**
+ * Een notitie in het kladblok (notes.json.enc, Meer → Kladblok): vrije tekst, meestal ingesproken via de microfoon van
+ * het toetsenbord, met de dag waarop hij gemaakt is en de trip van die dag (als die er is). Om later te kopiëren.
+ */
+export interface Note extends SyncRecord {
+  /** jjjj-mm-dd */
+  date: string
+  text: string
+  tripId?: string
 }
 
 export interface Leg extends SyncRecord {
@@ -994,6 +1024,7 @@ export interface Collections {
   'history.json.enc': HistoryEntry
   'scenarios.json.enc': Scenario
   'templates.json.enc': MessageTemplate
+  'notes.json.enc': Note
 }
 
 export type CollectionPath = keyof Collections
@@ -1024,6 +1055,7 @@ export const COLLECTION_PATHS: readonly CollectionPath[] = [
   'history.json.enc',
   'scenarios.json.enc',
   'templates.json.enc',
+  'notes.json.enc',
 ]
 
 export function newId(): string {

@@ -2,7 +2,7 @@ import { potsOf, spreadCosts, touchesSpread } from '../model/spread'
 import { currentSettings } from '../model/settings'
 import { Eye, EyeOff, ListChecks, Pencil, Plus, Users } from 'lucide-react'
 import { useState, useSyncExternalStore } from 'react'
-import { formatDate, formatDateRange, formatMoney } from '../format'
+import { formatDate, formatDateRange, formatDateShort, formatMoney } from '../format'
 import { t, useLang } from '../i18n'
 import { kindLabel } from '../i18n/labels'
 import { checkedItems, checklistsFor, effectiveChecklists } from '../model/checklists'
@@ -32,6 +32,9 @@ import { PeriodActions } from './PeriodMenu'
 import { PersonSheet } from './PersonSheet'
 import { LessonWeek } from './LessonWeek'
 import { TripMoneySection } from './TripMoney'
+import { useRhythm, useRhythmTitle, WeekRhythm } from './WeekRhythm'
+import { Fold, useInFold } from './Fold'
+import { rhythmForTrip } from '../model/weekritme'
 import { useCollection } from './useCollection'
 import { useCounters } from './useCounters'
 import { LegView, ParticipantView, TransactionView } from './Views'
@@ -81,6 +84,9 @@ function WaterPeriod({ store, notify, mode, onEdit, onDeleted, planOpen = false,
   const settingsRecords = useCollection(store, 'settings.json.enc')
   const curricula = effectiveCurricula(useCollection(store, 'curricula.json.enc'))
   const counters = useCounters(store)
+  const checklists = effectiveChecklists(useCollection(store, 'checklists.json.enc'))
+  const allRhythmTasks = useRhythm(store)
+  const rhythmTitle = useRhythmTitle(store)
   const [participant, setParticipant] = useState<Participant | null>(null)
   const [closing, setClosing] = useState(false)
   const [adding, setAdding] = useState<MoneyAdd | null>(null)
@@ -106,54 +112,20 @@ function WaterPeriod({ store, notify, mode, onEdit, onDeleted, planOpen = false,
   const Heading = mode === 'page' ? 'h2' : 'h3'
   // Ook een week zonder eigen geld die onder een verdeelde uitgave valt, heeft een geldblok (de eigenlijke kosten).
   const pots = potsOf(currentSettings(settingsRecords))
-  const hasMoney = transactions.some((tx) => tx.deletedAt === null && tx.tripId === trip.id) || touchesSpread(trip.id, spreadCosts(transactions, trips, legs, today, pots))
-
-  return (
-    <div className="stack-lg period-page">
-      {!detail && (
-        <>
-          {/* 1. Overzicht */}
-          <TripHead view={view} counter={counter} legs={legs} compact={mode === 'sheet'} onEdit={onEdit} />
-          {missing.length > 0 && (
-            <div className="notice">
-              <p className="small">{t('trip.missingDays', { n: missing.length })}</p>
-              <button className="btn small primary" onClick={() => openAdd({ date: missing[0]!, tripId: trip.id })}>
-                {t('trip.logMissing', { date: formatDate(missing[0]!) })}
-              </button>
-            </div>
-          )}
-
-          {/* 2. Route en dagen */}
-          <div className="section stack">
-            <Heading>{t('period.routeAndDays')}</Heading>
-            <TripRouteSection store={store} view={view} notify={notify} />
-            <PeriodDays store={store} legs={inside} notify={notify} nm={view.nm} />
-            {outside.length > 0 && <OutsideDays store={store} trip={trip} legs={outside} notify={notify} />}
-            <button className="btn" onClick={() => openAdd({ date: nextDay, tripId: trip.id })}>
-              <Icon icon={Plus} />
-              {t('trip.addDay')}
-            </button>
-          </div>
-
-          {/* 3. Mensen */}
-          <div className="section stack-sm">
-            <Heading>{t('period.people')}</Heading>
-            {people.length > 0 && (
-              <ul className="participant-chips">
-                {people.map((p) => {
-                  const course = curricula.find((c) => c.id === p.curriculumId)
-                  return (
-                    <li key={p.id}>
-                      <button type="button" className="chip-static participant-chip" onClick={() => setParticipant(p)} aria-label={`${t('participant.open')}: ${participantName(p, people)}`}>
-                        <Icon icon={Users} />
-                        <span>{participantName(p, people)}</span>
-                        {(p.level || course) && <span className="muted small">{[p.level ? t(`level.${p.level}`) : '', course ? courseLabel(course, lang) : ''].filter(Boolean).join(' · ')}</span>}
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
+  const moneyCount = transactions.filter((tx) => tx.deletedAt === null && tx.tripId === trip.id).length
+  const hasMoney = moneyCount > 0 || touchesSpread(trip.id, spreadCosts(transactions, trips, legs, today, pots))
+  // Samenvattingen voor de ingeklapte onderdelen.
+  const rhythm = rhythmForTrip(trip, allRhythmTasks)
+  const rhythmOpen = rhythm.filter((x) => !x.done && !x.skipped)
+  const rhythmSummary = rhythmOpen.length === 0 ? t('fold.rhythmDone') : t('fold.rhythm', { n: rhythmOpen.length, next: rhythmTitle(rhythmOpen[0]!), day: formatDateShort(rhythmOpen[0]!.date) })
+  const peopleSummary = people.length === 0 ? t('fold.nobody') : people.slice(0, 3).map((p) => participantName(p, people)).join(', ') + (people.length > 3 ? ` +${people.length - 3}` : '')
+  const sent = Object.values(trip.messages ?? {}).filter((m) => m?.status === 'verstuurd').length
+  const tripLists = view.typeSuggested ? [] : checklistsFor(checklists, view.type)
+  const listsDone = tripLists.reduce((n, l) => n + checkedItems(trip, l).size, 0)
+  const listsTotal = tripLists.reduce((n, l) => n + l.items.length, 0)
+  const notesSummary = trip.review?.rating !== undefined ? t('period.rating', { n: trip.review.rating }) : (trip.note ?? '').split('\n')[0]!.slice(0, 60)
+  const returningNotices = returning.length > 0 && (
+    <div className="stack-sm">
             {returning.map((r) => {
               const name = participantName(r.participant, people)
               return (
@@ -182,6 +154,62 @@ function WaterPeriod({ store, notify, mode, onEdit, onDeleted, planOpen = false,
                 </div>
               )
             })}
+    </div>
+  )
+
+  return (
+    <div className="stack-lg period-page">
+      {!detail && (
+        <>
+          {/* 1. Overzicht */}
+          <TripHead view={view} counter={counter} legs={legs} compact={mode === 'sheet'} onEdit={onEdit} />
+          {missing.length > 0 && (
+            <div className="notice">
+              <p className="small">{t('trip.missingDays', { n: missing.length })}</p>
+              <button className="btn small primary" onClick={() => openAdd({ date: missing[0]!, tripId: trip.id })}>
+                {t('trip.logMissing', { date: formatDate(missing[0]!) })}
+              </button>
+            </div>
+          )}
+
+          {/* Weekritme: wat Olivier deze week doet, per dag (alleen bij werk met datums). */}
+          {view.kind === 'werk' && rhythm.length > 0 && (
+            <Fold id="ritme" title={t('rhythm.title')} summary={rhythmSummary} heading={Heading}>
+              <WeekRhythm store={store} notify={notify} trip={trip} heading={Heading} />
+            </Fold>
+          )}
+
+          {returningNotices}
+
+          {/* 2. Route en dagen */}
+          <Fold id="route" title={t('period.routeAndDays')} summary={t('fold.route', { n: view.days, nm: formatNm(view.nm) })} heading={Heading}>
+            <TripRouteSection store={store} view={view} notify={notify} />
+            <PeriodDays store={store} legs={inside} notify={notify} nm={view.nm} />
+            {outside.length > 0 && <OutsideDays store={store} trip={trip} legs={outside} notify={notify} />}
+            <button className="btn" onClick={() => openAdd({ date: nextDay, tripId: trip.id })}>
+              <Icon icon={Plus} />
+              {t('trip.addDay')}
+            </button>
+          </Fold>
+
+          {/* 3. Mensen */}
+          <Fold id="mensen" title={t('period.people')} summary={peopleSummary} heading={Heading}>
+            {people.length > 0 && (
+              <ul className="participant-chips">
+                {people.map((p) => {
+                  const course = curricula.find((c) => c.id === p.curriculumId)
+                  return (
+                    <li key={p.id}>
+                      <button type="button" className="chip-static participant-chip" onClick={() => setParticipant(p)} aria-label={`${t('participant.open')}: ${participantName(p, people)}`}>
+                        <Icon icon={Users} />
+                        <span>{participantName(p, people)}</span>
+                        {(p.level || course) && <span className="muted small">{[p.level ? t(`level.${p.level}`) : '', course ? courseLabel(course, lang) : ''].filter(Boolean).join(' · ')}</span>}
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
             <button type="button" className="btn" onClick={() => setAddingPerson(true)}>
               <Icon icon={Plus} />
               {t('people.add')}
@@ -194,13 +222,21 @@ function WaterPeriod({ store, notify, mode, onEdit, onDeleted, planOpen = false,
                 ))}
               </ul>
             )}
-          </div>
+          </Fold>
 
           {/* Lesweek: afvinken per blok, bij les geven of met studenten. */}
-          {(teaching || people.some((p) => p.role === 'student')) && <LessonWeek store={store} trip={trip} notify={notify} heading={Heading} />}
+          {(teaching || people.some((p) => p.role === 'student')) && (
+            <Fold id="lesweek" title={t('lesson.title')} summary={t('fold.lesson', { n: Object.keys(trip.lessonChecks ?? {}).length })} heading={Heading}>
+              <LessonWeek store={store} trip={trip} notify={notify} heading={Heading} />
+            </Fold>
+          )}
 
           {/* Berichten aan de gasten (introductie, afsluiting, eigen soorten): alleen bij werk. */}
-          {view.kind === 'werk' && <TripMessages store={store} notify={notify} trip={trip} heading={Heading} />}
+          {view.kind === 'werk' && (
+            <Fold id="berichten" title={t('msg.section')} summary={sent > 0 ? t('fold.sent', { n: sent }) : t('fold.noneSent')} heading={Heading}>
+              <TripMessages store={store} notify={notify} trip={trip} heading={Heading} />
+            </Fold>
+          )}
         </>
       )}
       {mode === 'page' && hasCourses && !planOpen && (
@@ -236,19 +272,28 @@ function WaterPeriod({ store, notify, mode, onEdit, onDeleted, planOpen = false,
             </div>
           )}
           {/* Alleen bij een vastgelegde soort: nooit lijsten op basis van een gok uit de naam. */}
-          {!view.typeSuggested && <TripChecklists store={store} notify={notify} trip={trip} type={view.type} heading={Heading} />}
+          {!view.typeSuggested && (
+            <Fold id="lijsten" title={t('checklist.section')} summary={t('checklist.count', { done: listsDone, n: listsTotal })} heading={Heading}>
+              <TripChecklists store={store} notify={notify} trip={trip} type={view.type} heading={Heading} />
+            </Fold>
+          )}
 
           {/* 5. Geld */}
-          <div className="stack-sm period-money">
-            {/* Zonder geld en zonder salaris toont het geldblok zelf niets: dan alleen de kop met de knoppen. */}
-            {!hasMoney && <Heading>{t('week.money')}</Heading>}
-            <TripMoneySection store={store} trip={trip} heading={Heading} />
-            <TripClaims store={store} trip={trip} notify={notify} heading={mode === 'page' ? 'h2' : 'h3'} />
-            <MoneyButtons onAdd={setAdding} claims={view.kind === 'werk' && !demo} />
-          </div>
+          {/* Geen bedragen in de samenvatting: Vandaag en Deze trip staan ook open als studenten meekijken. */}
+          <Fold id="geld" title={t('week.money')} summary={moneyCount > 0 ? t('fold.money', { n: moneyCount }) : hasMoney ? undefined : t('fold.noMoney')} heading={Heading}>
+            <div className="stack-sm period-money">
+              <TripMoneySection store={store} trip={trip} heading={Heading} />
+              <TripClaims store={store} trip={trip} notify={notify} heading={mode === 'page' ? 'h2' : 'h3'} />
+              <MoneyButtons onAdd={setAdding} claims={view.kind === 'werk' && !demo} />
+            </div>
+          </Fold>
 
           {/* 6. Notities en terugblik */}
-          <Review trip={trip} heading={Heading} />
+          {(trip.note || trip.review) && (
+            <Fold id="notities" title={t('period.notes')} summary={notesSummary} heading={Heading}>
+              <Review trip={trip} heading={Heading} />
+            </Fold>
+          )}
           {needsClosing(full, today) && (
             <div className="notice">
               <p className="small">{t('week.closePrompt', { name: trip.name })}</p>
@@ -450,9 +495,10 @@ function TripChecklists({ store, notify, trip, type, heading: Heading }: { store
   const lists = checklistsFor(effectiveChecklists(useCollection(store, 'checklists.json.enc')), type)
   const [openId, setOpenId] = useState<string | null>(null)
   const open = lists.find((l) => l.id === openId)
+  const inFold = useInFold()
   return (
     <div className="section">
-      <Heading>{t('checklist.section')}</Heading>
+      {!inFold && <Heading>{t('checklist.section')}</Heading>}
       <ul className="rows">
         {lists.map((list) => {
           const done = checkedItems(trip, list).size
@@ -478,10 +524,11 @@ function TripChecklists({ store, notify, trip, type, heading: Heading }: { store
 /** Notities en terugblik: de notitie, en na afronden het cijfer, de zin en de review van gasten. */
 function Review({ trip, heading: Heading }: { trip: Trip; heading: 'h2' | 'h3' }) {
   const review = trip.review
+  const inFold = useInFold()
   if (!trip.note && !review) return null
   return (
     <div className="section stack-sm">
-      <Heading>{t('period.notes')}</Heading>
+      {!inFold && <Heading>{t('period.notes')}</Heading>}
       {trip.note && <p className="note-text">{trip.note}</p>}
       {review?.rating !== undefined && <p>{t('period.rating', { n: review.rating })}</p>}
       {review?.lesson && <p className="muted">{review.lesson}</p>}

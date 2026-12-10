@@ -25,6 +25,7 @@ import { currentSettings } from '../model/settings'
 import { WEEK_TYPES, type MessageField, type MessageTemplate, type Trip, type WeekType } from '../model/types'
 import type { Store } from '../storage/store'
 import type { Notify } from './EditSheets'
+import { useInFold } from './Fold'
 import { Icon } from './Icon'
 import { Sheet } from './Sheet'
 import { useCollection } from './useCollection'
@@ -367,9 +368,10 @@ export function TripMessages({ store, notify, trip, heading: Heading }: { store:
   const [open, setOpen] = useState<MessageKindInfo | null>(null)
   const uiLang = getLang()
   const kinds = messageKinds(templates)
+  const inFold = useInFold()
   return (
     <div className="section stack-sm trip-messages">
-      <Heading>{t('msg.section')}</Heading>
+      {!inFold && <Heading>{t('msg.section')}</Heading>}
       <ul className="plain-list stack-sm">
         {kinds.map((kind) => {
           const mark = trip.messages?.[kind.kind]

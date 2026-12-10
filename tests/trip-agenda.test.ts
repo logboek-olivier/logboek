@@ -106,7 +106,11 @@ describe('geld per werkdag', () => {
     // De agenda: een lopende of komende maand toont het verwachte inkomen (al binnen plus verwacht salaris van die maand),
     // per werkdag over alle werkdagen van de maand; een voorbije maand wat er echt binnenkwam.
     const expected: Transaction = { id: 'sal', date: '2027-03-31', kind: 'loon', amount: 1200, currency: 'EUR', source: 'overig', status: 'verwacht', updatedAt: NOW, deletedAt: null }
-    expect(monthIncomeOutlook(idx, [...txs, expected], '2027-03', '2027-03-09')).toEqual({ month: '2027-03', workdays: 8, eur: 2000, perWorkday: 250, expected: true })
+    expect(monthIncomeOutlook(idx, [...txs, expected], '2027-03', '2027-03-09')).toEqual({ month: '2027-03', workdays: 8, eur: 2000, perWorkday: 250, expected: true, receivedEur: 800, salaryEur: 1200, tipEur: 0 })
+    // Met een geschatte fooi: de som sluit (al binnen + salaris + fooi = verwacht inkomen).
+    const withTip = monthIncomeOutlook(idx, [...txs, expected], '2027-03', '2027-03-09', 400.004)
+    expect(withTip).toMatchObject({ eur: 2400, receivedEur: 800, salaryEur: 1200, tipEur: 400, perWorkday: 300 })
+    expect(withTip.receivedEur + withTip.salaryEur + withTip.tipEur).toBe(withTip.eur)
     expect(monthIncomeOutlook(idx, [...txs, expected], '2027-03', '2027-04-02')).toMatchObject({ eur: 800, expected: false })
     const table = incomePerWorkday(idx, txs, '2027-04-15', 3)
     expect(table.map((m) => m.month)).toEqual(['2027-04', '2027-03', '2027-02'])

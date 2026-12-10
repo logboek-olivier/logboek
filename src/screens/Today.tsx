@@ -1,5 +1,5 @@
 import { ReviewNotice, useReviewItems } from '../components/ReviewNotice'
-import { CalendarDays, Check, ChevronRight, LoaderCircle, NotebookPen, Pencil, Plane, Plus } from 'lucide-react'
+import { CalendarDays, Check, ChevronRight, LoaderCircle, Mic, NotebookPen, Pencil, Plane, Plus } from 'lucide-react'
 import { plannedFor, plannedNm } from '../model/routes'
 import { dayCountOf, missingDays, tripOfToday, weekView } from '../model/weeks'
 import { routeOf } from '../model/trip-route'
@@ -24,7 +24,7 @@ import { buildIndex, dayInfo, dayLabelKey, stayTravel } from '../model/calendar'
 import { nmInYear } from '../model/derive'
 import { DueList, useDueItems } from './Deadlines'
 import { SalaryQuestions } from '../components/SalarySheets'
-import { MessageReminders } from '../components/MessageReminders'
+import { RhythmToday } from '../components/WeekRhythm'
 import { currentSettings, yearGoal } from '../model/settings'
 import { type Reminder, type Trip } from '../model/types'
 import { daysUntil, useSession } from '../session'
@@ -61,6 +61,7 @@ export function Today({
   onAdd,
   onAddExpense,
   onReminders,
+  onNotes,
   onReview,
 }: {
   store: Store
@@ -70,6 +71,8 @@ export function Today({
   /** Toevoegen → Uitgave (vanuit Uitgaven vandaag). */
   onAddExpense?: () => void
   onReminders: () => void
+  /** Het kladblok openen (Meer → Kladblok). */
+  onNotes?: () => void
   /** Meer → Nakijken (alleen het aantal staat op Vandaag). */
   onReview?: () => void
 }) {
@@ -89,7 +92,8 @@ export function Today({
   const tokenDays = demo ? null : daysUntil(session.tokenExpiresAt, today)
   const tokenInvalid = status.kind === 'error' && status.code === 'token'
   // Termijnen: eigen deadlines en vervaldatums, de token en de volgende trip. De kluis voegt later documenten toe.
-  const due = useDueItems(store)
+  // Het weekritme staat op Vandaag in zijn eigen blok, niet nog eens bij de termijnen.
+  const due = useDueItems(store).filter((item) => item.source !== 'ritme')
   const trips = useCollection(store, 'trips.json.enc')
   const [addingReminder, setAddingReminder] = useState(false)
   // Alleen een trip waarin vandaag valt (Vandaag toont wat nu belangrijk is; een voorbije trip staat in Deze trip).
@@ -198,6 +202,12 @@ export function Today({
           {t('today.logDay')}
         </button>
       )}
+      {onNotes && (
+        <button type="button" className="btn today-notes" onClick={onNotes}>
+          <Icon icon={Mic} />
+          {t('notes.screen')}
+        </button>
+      )}
       {running && <WeatherCard store={store} trip={running} />}
       {/* Uitgaven van vandaag: het aantal en de laatste drie; het totaal en de bedragen pas na een tik. */}
       <TodayExpenses store={store} today={today} notify={notify} onAdd={() => (onAddExpense ? onAddExpense() : onAdd())} />
@@ -209,7 +219,7 @@ export function Today({
           </button>
         </div>
       )}
-      <MessageReminders store={store} notify={notify} />
+      <RhythmToday store={store} notify={notify} />
       <SalaryQuestions store={store} notify={notify} />
       {onReview && !demo && <ReviewNotice count={reviewCount} onOpen={onReview} />}
       <WeekClose store={store} index={index} today={today} notify={notify} />
