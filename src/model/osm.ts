@@ -1,6 +1,6 @@
 import { decodeGrid, type GridMeta, type LatLon, type WaterGrid } from './waterroute'
 
-// Gedetailleerde kaartdata uit OpenStreetMap (© OpenStreetMap-bijdragers, ODbL) voor vier vaargebieden, gebouwd door
+// Gedetailleerde kaartdata uit OpenStreetMap (© OpenStreetMap-bijdragers, ODbL) voor zes vaargebieden, gebouwd door
 // scripts/build-osm.mjs naar public/osm/. Alleen van de eigen site, pas geladen als een gebied nodig is; de service
 // worker bewaart het daarna offline. Zonder data (offline nog nooit geladen, of buiten de gebieden) valt de kaart terug
 // op Natural Earth en is er geen waterroute.

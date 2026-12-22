@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 // @ts-expect-error: Node-script zonder typen
-import { assembleRings, clipRect, encodeRing, rasterize, readShpPolygons, rleEncode, simplify, writeShpPolygons } from '../scripts/osm-lib.mjs'
+import { assembleRings, clipRect, encodeRing, latinName, rasterize, readShpPolygons, rleEncode, simplify, writeShpPolygons } from '../scripts/osm-lib.mjs'
 import { decodeGrid, personalFactor, waterRoute, type GridMeta } from '../src/model/waterroute'
 
 // De bouwstenen van de kaartdata (scripts/osm-lib.mjs) en de waterroute op een verzonnen raster.
@@ -20,6 +20,14 @@ const square = (x: number, y: number, s: number): [number, number][] => [
 ]
 
 describe('kaartdata bouwen', () => {
+  it('namen in Latijns schrift: Thais en Grieks via de Engelse naam, zonder die naam geen label', () => {
+    expect(latinName({ name: 'เกาะพีพีดอน', 'name:en': 'Ko Phi Phi Don' })).toBe('Ko Phi Phi Don')
+    expect(latinName({ name: 'Αίγινα', 'name:en': 'Aegina' })).toBe('Aegina')
+    expect(latinName({ name: 'Palmižana', 'name:en': 'Palmizana' })).toBe('Palmižana')
+    expect(latinName({ name: 'อ่าวฉลอง' })).toBe('')
+    expect(latinName({})).toBe('')
+  })
+
   it('leest polygonen uit een shapefile, alleen binnen de gevraagde gebieden', () => {
     const path = join(dir, 'land.shp')
     writeFileSync(path, writeShpPolygons([[square(16, 43, 0.1)], [square(5, 52, 0.2), square(5.05, 52.05, 0.05)], [square(100, 10, 1)]]))

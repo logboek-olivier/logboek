@@ -1,4 +1,4 @@
-// Bouwt gedetailleerde OpenStreetMap-kaartdata (© OpenStreetMap-bijdragers, ODbL) voor vier vaargebieden naar
+// Bouwt gedetailleerde OpenStreetMap-kaartdata (© OpenStreetMap-bijdragers, ODbL) voor zes vaargebieden naar
 // public/osm/. Draait in GitHub Actions (.github/workflows/kaart.yml), want de bronnen staan buiten de app:
 // - land: osmdata.openstreetmap.de, land-polygons-split-4326 (shapefile, uit de OSM-kustlijnen);
 // - meren in Nederland (IJsselmeer, Markermeer, …) en labels (steden, dorpen, eilanden, eilandjes, baaien, marina's,
@@ -16,13 +16,18 @@
 
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { assembleRings, buildLabels, clipRect, encodeRing, rasterize, readShpPolygons, ringBox, rleEncode, simplify } from './osm-lib.mjs'
+import { assembleRings, buildLabels, clipRect, encodeRing, latinName, rasterize, readShpPolygons, ringBox, rleEncode, simplify } from './osm-lib.mjs'
 
+// De vakken van twee gebieden (afgerond op hele graden) mogen elkaar niet overlappen: de kaart knipt Natural Earth per
+// vak weg (even-oneven), dus een dubbel vak zou het juist terugzetten. Daarom is Phuket tot en met Koh Samui één gebied.
 export const AREAS = [
   { id: 'bovenwinds', name: { nl: 'Bovenwindse Eilanden en BVI', en: 'Leeward Islands and BVI' }, west: -65.15, south: 17.4, east: -62.55, north: 18.8 },
   { id: 'dalmatie', name: { nl: 'Dalmatië', en: 'Dalmatia' }, west: 14.2, south: 42.3, east: 18.6, north: 44.6 },
   { id: 'saronisch', name: { nl: 'Saronische Golf en Cycladen', en: 'Saronic Gulf and Cyclades' }, west: 22.8, south: 36.3, east: 26.2, north: 38.1 },
   { id: 'nederland', name: { nl: 'Nederland en de Waddenzee', en: 'The Netherlands and the Wadden Sea' }, west: 3.3, south: 51.25, east: 7.25, north: 53.65 },
+  // Andamanse Zee (Surin- en Similan-eilanden, Phuket, Phang Nga, Krabi, Phi Phi, Koh Lipe, Langkawi) en de Golf bij Samui.
+  { id: 'thailand-zuid', name: { nl: 'Thailand: Phuket, Krabi en Koh Samui', en: 'Thailand: Phuket, Krabi and Koh Samui' }, west: 97.5, south: 6.1, east: 100.4, north: 10.25 },
+  { id: 'thailand-oost', name: { nl: 'Thailand: Pattaya en Koh Chang', en: 'Thailand: Pattaya and Koh Chang' }, west: 100.6, south: 11.5, east: 102.95, north: 13.2 },
 ]
 
 /** Detailniveaus: vanaf welke zoom, tolerantie (graden), vakgrootte (graden) en schaal van de coördinaten. */
@@ -62,13 +67,6 @@ async function overpass(query) {
 const bbox = (a) => `${a.south},${a.west},${a.north},${a.east}`
 /** Het gebied afgerond op hele graden: vakken aan de rand lopen tot daar, dus daar moet ook het land in staan. */
 const outer = (a) => ({ west: Math.floor(a.west), south: Math.floor(a.south), east: Math.ceil(a.east), north: Math.ceil(a.north) })
-
-/** Latijnse naam: Griekse namen via name:en of int_name. */
-function latinName(tags) {
-  const name = tags.name ?? ''
-  if (/\p{Script=Greek}/u.test(name)) return tags['name:en'] ?? tags.int_name ?? tags['name:latin'] ?? ''
-  return name
-}
 
 async function labels(area) {
   const b = bbox(area)

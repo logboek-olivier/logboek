@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { mockGithub } from './helpers/fake-github'
 import { collectConsoleErrors, createNewLogbook, expectNoHorizontalOverflow } from './helpers/logbook'
 
-// Gedetailleerde OpenStreetMap-kaart in de vier vaargebieden: kustlijnen, meren, namen van eilanden, havens en
+// Gedetailleerde OpenStreetMap-kaart in de zes vaargebieden: kustlijnen, meren, namen van eilanden, havens en
 // plaatsen en de naamsvermelding; alleen kaartbestanden van de eigen site. Schermafbeeldingen per gebied en zoom.
 
 // Per gebied een naam op zoom 11 en de soorten die verder ingezoomd (zoom 13) verschijnen.
@@ -11,6 +11,10 @@ const AREAS = [
   { name: 'dalmatie', lat: 43.49, lon: 16.44, label: 'Split', kinds: ['.map-poi-marina', '.map-label-baai'] },
   { name: 'saronisch', lat: 37.72, lon: 23.5, label: 'Aegina', kinds: ['.map-label-baai'] },
   { name: 'wadden', lat: 53.18, lon: 5.4, label: 'Harlingen', kinds: ['.map-poi-marina'] },
+  { name: 'phuket', lat: 7.82, lon: 98.4, label: 'Phuket', kinds: ['.map-label-baai'] },
+  { name: 'phiphi', lat: 7.74, lon: 98.77, label: 'Ko Phi Phi Don', kinds: ['.map-label-baai'] },
+  { name: 'samui', lat: 9.56, lon: 100.03, label: 'Samui', kinds: ['.map-label-baai'] },
+  { name: 'kohchang', lat: 11.97, lon: 102.32, label: 'Ko Chang', kinds: ['.map-label-baai'] },
 ] as const
 
 async function openMapAt(page: Page) {

@@ -46,6 +46,8 @@ const COUNTRIES: Country[] = [
   { names: ['grenada', 'carriacou'], box: [-61.9, 11.9, -61.4, 12.6] },
   { names: ['puerto rico'], box: [-67.3, 17.9, -65.2, 18.6] },
   { names: ['bahamas'], box: [-79.5, 20.9, -72.7, 27.3] },
+  { names: ['thailand', 'th', 'tha', 'phuket', 'krabi', 'koh samui', 'ko samui'], box: [97.3, 5.6, 105.7, 20.5] },
+  { names: ['maleisie', 'malaysia', 'my', 'mys', 'langkawi'], box: [99.6, 0.8, 119.3, 7.4] },
   { names: ['vs', 'verenigde staten', 'usa', 'us', 'united states', 'amerika', 'america', 'florida'], box: [-125, 24.5, -66.9, 49.4] },
 ]
 

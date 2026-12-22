@@ -4,7 +4,7 @@ import { editDistance, greatCircleNm, placeKey } from './places'
 import type { Place } from './types'
 
 // Pin-assistent (Meer → Plaatsen → Plaatsen zonder pin): een voorstel voor de pin uit de namen op de offline kaart
-// (OpenStreetMap-namen van eilanden, havens en plaatsen in de vier vaargebieden). Eerst dezelfde naam (zonder
+// (OpenStreetMap-namen van eilanden, havens en plaatsen in de zes vaargebieden). Eerst dezelfde naam (zonder
 // hoofdletters, accenten en spaties), anders een kleine spelvariant. Bij meer kandidaten wint de dichtstbijzijnde bij
 // plaatsen van dezelfde dagen, dan die in het land van de plaats, dan een plaats of haven boven een eiland. Alleen een
 // voorstel: Olivier bevestigt met één tik, en de pinregels (ver van het land) gelden gewoon.
