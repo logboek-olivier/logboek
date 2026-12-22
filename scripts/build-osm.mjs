@@ -3,7 +3,9 @@
 // - land: osmdata.openstreetmap.de, land-polygons-split-4326 (shapefile, uit de OSM-kustlijnen);
 // - meren in Nederland (IJsselmeer, Markermeer, …) en labels (steden, dorpen, eilanden, eilandjes, baaien, marina's,
 //   havens en ankerplekken): de Overpass API.
-// Gebruik: node scripts/build-osm.mjs <land_polygons.shp>
+// Gebruik: node scripts/build-osm.mjs <land_polygons.shp> [--alles]
+// Zonder --alles bouwt het script alleen gebieden die nieuw zijn of een ander kader of een andere naam kregen; de andere
+// blijven precies zoals ze zijn. Na een wijziging in het bouwen zelf (detail, soorten namen): --alles.
 //
 // Uitvoer (de app laadt alleen deze bestanden van de eigen site, pas als een gebied in beeld komt, en bewaart ze
 // daarna offline):
@@ -14,9 +16,9 @@
 // - public/osm/<gebied>/labels.json: [{n, k, lat, lon, z}] met k = stad | dorp | eiland | eilandje | baai | marina | haven
 //   | ankerplek en z = vanaf welke zoom (grote eerder dan kleine; zie labelZoom in osm-lib.mjs), belangrijkste eerst.
 
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { assembleRings, buildLabels, clipRect, encodeRing, latinName, rasterize, readShpPolygons, ringBox, rleEncode, simplify } from './osm-lib.mjs'
+import { assembleRings, bands, buildLabels, clipRect, encodeRing, latinName, rasterize, readShpPolygons, ringBox, rleEncode, simplify } from './osm-lib.mjs'
 
 // De vakken van twee gebieden (afgerond op hele graden) mogen elkaar niet overlappen: de kaart knipt Natural Earth per
 // vak weg (even-oneven), dus een dubbel vak zou het juist terugzetten. Daarom is Phuket tot en met Koh Samui één gebied.
@@ -43,15 +45,19 @@ const MIN_LAKE = 0.0001
 const OVERPASS = process.env.OVERPASS_URL ?? 'https://overpass-api.de/api/interpreter'
 
 const landPath = process.argv[2]
+const everything = process.argv.includes('--alles')
 if (!landPath) {
-  console.error('Gebruik: node scripts/build-osm.mjs <land_polygons.shp>')
+  console.error('Gebruik: node scripts/build-osm.mjs <land_polygons.shp> [--alles]')
   process.exit(1)
 }
+
+/** De openbare server is soms een paar minuten overbelast (502, 504). */
+const ATTEMPTS = 8
 
 async function overpass(query) {
   // Alleen voor een lokale proef zonder netwerk: geen meren en geen labels.
   if (process.env.OSM_OFFLINE) return { elements: [] }
-  for (let attempt = 1; attempt <= 4; attempt++) {
+  for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     const response = await fetch(OVERPASS, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'logboek-kaartdata (github.com/logboek-olivier/logboek)' },
@@ -59,7 +65,7 @@ async function overpass(query) {
     })
     if (response.ok) return response.json()
     console.warn(`Overpass ${response.status}, poging ${attempt}`)
-    await sleep(attempt * 30_000)
+    if (attempt < ATTEMPTS) await sleep(Math.min(attempt * 30_000, 120_000))
   }
   throw new Error('Overpass niet bereikbaar')
 }
@@ -68,7 +74,20 @@ const bbox = (a) => `${a.south},${a.west},${a.north},${a.east}`
 /** Het gebied afgerond op hele graden: vakken aan de rand lopen tot daar, dus daar moet ook het land in staan. */
 const outer = (a) => ({ west: Math.floor(a.west), south: Math.floor(a.south), east: Math.ceil(a.east), north: Math.ceil(a.north) })
 
+/** Hoogte in graden van één zoekopdracht naar namen; een groot gebied in één keer geeft een time-out. */
+const LABEL_BAND = 1.5
+
 async function labels(area) {
+  const elements = []
+  for (const band of bands(area, LABEL_BAND)) elements.push(...(await labelElements(band)))
+  const out = buildLabels(elements, latinName)
+  const counts = {}
+  for (const l of out) counts[l.k] = (counts[l.k] ?? 0) + 1
+  console.log(`${area.id} labels: ${JSON.stringify(counts)}`)
+  return out
+}
+
+async function labelElements(area) {
   const b = bbox(area)
   // Eerst elk element met zijn middelpunt (het label), dan de vlakken nog eens met hun kader (de grootte, voor de zoom
   // vanaf waar het label verschijnt).
@@ -84,11 +103,7 @@ async function labels(area) {
 .all out center tags;
 (way.all; relation.all;)->.vlakken;
 .vlakken out bb tags;`)
-  const out = buildLabels(data.elements ?? [], latinName)
-  const counts = {}
-  for (const l of out) counts[l.k] = (counts[l.k] ?? 0) + 1
-  console.log(`${area.id} labels: ${JSON.stringify(counts)}`)
-  return out
+  return data.elements ?? []
 }
 
 async function lakes(area) {
@@ -146,19 +161,32 @@ function tiled(rings, level, lonScale, area) {
 
 // ---------- Bouwen ----------
 
-const land = new Map(AREAS.map((a) => [a.id, []]))
-for (const { box, rings } of readShpPolygons(landPath, AREAS.map(outer))) {
-  for (const a of AREAS) {
+const INDEX = 'public/osm/gebieden.json'
+const previous = !everything && existsSync(INDEX) ? JSON.parse(readFileSync(INDEX, 'utf8')).areas : []
+/** Al gebouwd, met dezelfde naam en hetzelfde kader. */
+const built = (a) => previous.find((p) => p.id === a.id && JSON.stringify(p.name) === JSON.stringify(a.name) && ['west', 'south', 'east', 'north'].every((k) => p[k] === a[k]))
+const todo = AREAS.filter((a) => !built(a))
+console.log(`Te bouwen: ${todo.map((a) => a.id).join(', ') || 'niets'}`)
+
+const land = new Map(todo.map((a) => [a.id, []]))
+for (const { box, rings } of readShpPolygons(landPath, todo.map(outer))) {
+  for (const a of todo) {
     const o = outer(a)
     if (box[2] >= o.west && box[0] <= o.east && box[3] >= o.south && box[1] <= o.north) land.get(a.id).push(...rings)
   }
 }
 
-rmSync('public/osm', { recursive: true, force: true })
 mkdirSync('public/osm', { recursive: true })
+// Weg: gebieden die opnieuw gebouwd worden of niet meer bestaan.
+for (const name of readdirSync('public/osm')) if (!AREAS.some((a) => a.id === name && built(a))) rmSync(`public/osm/${name}`, { recursive: true, force: true })
 const index = { format: 'logboek-osm', attribution: '© OpenStreetMap-bijdragers', license: 'ODbL', areas: [] }
 
 for (const area of AREAS) {
+  const kept = built(area)
+  if (kept) {
+    index.areas.push(kept)
+    continue
+  }
   const rings = land.get(area.id)
   const lonScale = Math.cos((((area.south + area.north) / 2) * Math.PI) / 180)
   const waterRings = await lakes(area)
@@ -199,4 +227,4 @@ for (const area of AREAS) {
   console.log(`${area.id}: ${rings.length} landringen, ${waterRings.length} meren, ${areaLabels.length} labels, raster ${grid.cols}×${grid.rows} (${(rle.length / 1024).toFixed(0)} kB)`)
 }
 
-writeFileSync('public/osm/gebieden.json', JSON.stringify(index))
+writeFileSync(INDEX, JSON.stringify(index))

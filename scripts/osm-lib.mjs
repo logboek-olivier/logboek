@@ -299,6 +299,13 @@ export function assembleRings(ways) {
 
 // ---------- Labels ----------
 
+/** Een kader in stroken van hoogstens `height` graden hoog, van zuid naar noord. */
+export function bands(box, height) {
+  const n = Math.max(1, Math.ceil((box.north - box.south) / height - 1e-9))
+  const step = (box.north - box.south) / n
+  return Array.from({ length: n }, (_, i) => ({ ...box, south: box.south + i * step, north: i === n - 1 ? box.north : box.south + (i + 1) * step }))
+}
+
 /** Letters buiten het Latijnse schrift (Grieks, Thais, Birmaans, Khmer …). */
 const NON_LATIN = /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u
 

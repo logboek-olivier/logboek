@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 // @ts-expect-error: Node-script zonder typen
-import { assembleRings, clipRect, encodeRing, latinName, rasterize, readShpPolygons, rleEncode, simplify, writeShpPolygons } from '../scripts/osm-lib.mjs'
+import { assembleRings, bands, clipRect, encodeRing, latinName, rasterize, readShpPolygons, rleEncode, simplify, writeShpPolygons } from '../scripts/osm-lib.mjs'
 import { decodeGrid, personalFactor, waterRoute, type GridMeta } from '../src/model/waterroute'
 
 // De bouwstenen van de kaartdata (scripts/osm-lib.mjs) en de waterroute op een verzonnen raster.
@@ -20,6 +20,14 @@ const square = (x: number, y: number, s: number): [number, number][] => [
 ]
 
 describe('kaartdata bouwen', () => {
+  it('een gebied in stroken: aansluitend, samen het hele gebied', () => {
+    const parts = bands({ west: 97.5, south: 6.1, east: 100.4, north: 10.25 }, 1.5)
+    expect(parts).toHaveLength(3)
+    expect([parts[0]!.south, parts[2]!.north]).toEqual([6.1, 10.25])
+    expect(parts[1]!.south).toBe(parts[0]!.north)
+    expect(bands({ west: 0, south: 0, east: 1, north: 1 }, 1.5)).toHaveLength(1)
+  })
+
   it('namen in Latijns schrift: Thais en Grieks via de Engelse naam, zonder die naam geen label', () => {
     expect(latinName({ name: 'เกาะพีพีดอน', 'name:en': 'Ko Phi Phi Don' })).toBe('Ko Phi Phi Don')
     expect(latinName({ name: 'Αίγινα', 'name:en': 'Aegina' })).toBe('Aegina')
