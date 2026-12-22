@@ -299,6 +299,25 @@ export function assembleRings(ways) {
 
 // ---------- Labels ----------
 
+/** Een kader in stroken van hoogstens `height` graden hoog, van zuid naar noord. */
+export function bands(box, height) {
+  const n = Math.max(1, Math.ceil((box.north - box.south) / height - 1e-9))
+  const step = (box.north - box.south) / n
+  return Array.from({ length: n }, (_, i) => ({ ...box, south: box.south + i * step, north: i === n - 1 ? box.north : box.south + (i + 1) * step }))
+}
+
+/** Letters buiten het Latijnse schrift (Grieks, Thais, Birmaans, Khmer …). */
+const NON_LATIN = /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u
+
+/**
+ * Naam in Latijns schrift: een Griekse of Thaise naam via name:en, int_name of een transcriptie; leeg als die er niet is
+ * (dan geen label).
+ */
+export function latinName(tags) {
+  const names = [tags.name, tags['name:en'], tags.int_name, tags['name:latin'], tags['name:th-Latn']]
+  return names.find((n) => n && !NON_LATIN.test(n)) ?? ''
+}
+
 /** Soort label uit de OSM-tags; null = geen label. */
 export function labelKind(tags) {
   if (tags.place === 'city' || tags.place === 'town') return 'stad'

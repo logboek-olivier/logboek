@@ -98,6 +98,8 @@ export default defineConfig({
           { urlPattern: /\/logboek\/weather\.json$/, handler: 'NetworkFirst', options: { cacheName: 'weer', networkTimeoutSeconds: 5 } },
           // Gedetailleerde kaartdata (public/osm/, tientallen MB): niet in de precache, maar per vak bij het eerste gebruik
           // opgehaald en daarna offline uit de cache (op de achtergrond bijgewerkt als er verbinding is).
+          // Het overzicht eerst van het netwerk, zodat een nieuw vaargebied na een update meteen op de kaart staat.
+          { urlPattern: /\/logboek\/osm\/gebieden\.json$/, handler: 'NetworkFirst', options: { cacheName: 'kaart-osm', networkTimeoutSeconds: 5 } },
           { urlPattern: /\/logboek\/osm\//, handler: 'StaleWhileRevalidate', options: { cacheName: 'kaart-osm' } },
         ],
       },

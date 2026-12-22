@@ -142,7 +142,8 @@ Kaarten · Cursussen · Studentenarchief · Opslag · Instellingen. Bovenaan ver
 - **Boten**: alle boten uit je trips met model, soort en lengte; samenvoegen of verwijderen.
 - **Plaatsen**: alle plaatsen uit je dagen; een pin op de kaart zetten (met een voorstel van de kaart), hernoemen,
   samenvoegen.
-- **Kaarten**: vier vaargebieden (Bovenwindse Eilanden en BVI, Dalmatië, Saronische Golf en Cycladen, Nederland)
+- **Kaarten**: zes vaargebieden (Bovenwindse Eilanden en BVI, Dalmatië, Saronische Golf en Cycladen, Nederland, en in
+  Thailand Phuket, Krabi en Koh Samui, en Pattaya en Koh Chang)
   met gedetailleerde kustlijnen offline beschikbaar maken. De wereldkaart (alleen land) is er altijd.
 - **Cursussen**: cursuspakketten toevoegen (ASA, RYA, CWO), eigen cursussen, bewerken, delen en importeren als JSON.
 - **Studentenarchief**: alle studenten per trip, zoeken en filteren, gearchiveerde studenten terugzetten of wissen.

@@ -40,6 +40,11 @@ describe('Landen', () => {
     expect(countryBox('Nepland')).toBeNull()
   })
 
+  it('Thailand: Phuket ligt in het land, Tortola niet', () => {
+    expect(distanceToCountryNm('Thailand', { lat: 7.82, lon: 98.35 })).toBe(0)
+    expect(distanceToCountryNm('Thailand', TORTOLA)).toBeGreaterThan(3000)
+  })
+
   it('afstand tot een land: 0 erin, duizenden mijlen van Engeland naar de BVI', () => {
     expect(distanceToCountryNm('Engeland', SOUTHAMPTON)).toBe(0)
     expect(distanceToCountryNm('Engeland', TORTOLA)).toBeGreaterThan(3000)

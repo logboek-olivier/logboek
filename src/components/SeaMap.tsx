@@ -30,7 +30,7 @@ import {
 } from './map-view'
 
 // Offline zeekaart in eigen SVG: alleen land. Overal Natural Earth uit public/coast/ (publiek domein, in de precache;
-// zie scripts/build-coast.mjs). In vier vaargebieden vanaf zoom 9 gedetailleerde OpenStreetMap-kustlijnen met meren en
+// zie scripts/build-coast.mjs). In zes vaargebieden vanaf zoom 9 gedetailleerde OpenStreetMap-kustlijnen met meren en
 // namen van eilanden, havens en plaatsen (public/osm/, scripts/build-osm.mjs), pas geladen als het gebied in beeld
 // komt en daarna offline bewaard; daar wordt Natural Earth weggeknipt. Geen kaartdienst, geen netwerk buiten de eigen
 // site. Eén vinger schuift (met lichte uitloop), twee vingers zoomen rond het midden tussen de vingers en schuiven

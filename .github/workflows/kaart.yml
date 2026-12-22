@@ -11,7 +11,13 @@ on:
       - scripts/build-osm.mjs
       - scripts/osm-lib.mjs
       - .github/workflows/kaart.yml
+  # Een push bouwt alleen nieuwe of gewijzigde gebieden; alles opnieuw (verse OSM-data) kan met de hand.
   workflow_dispatch:
+    inputs:
+      alles:
+        description: Alle gebieden opnieuw bouwen
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -46,7 +52,7 @@ jobs:
           fi
           ls -la osm-bron
       - name: Kaartdata bouwen
-        run: node scripts/build-osm.mjs osm-bron/land_polygons.shp
+        run: node scripts/build-osm.mjs osm-bron/land_polygons.shp ${{ inputs.alles && '--alles' || '' }}
       - name: Kaartdata vastleggen
         run: |
           git config user.name 'github-actions[bot]'

@@ -30,7 +30,21 @@ const ROUTES: { area: string; name: string; from: LatLon; to: LatLon; nm: number
   { area: 'saronisch', name: 'Piraeus → Aegina', from: { lat: 37.9415, lon: 23.6365 }, to: { lat: 37.7465, lon: 23.4265 }, nm: 16.5 },
   // Marsdiep, Den Helder naar 't Horntje (Texel): ongeveer 2,5 nm.
   { area: 'nederland', name: "Den Helder → 't Horntje (Texel)", from: { lat: 52.9645, lon: 4.7795 }, to: { lat: 53.0015, lon: 4.7955 }, nm: 2.5 },
+  // Phuket (Ao Chalong) naar Phi Phi (Ao Ton Sai): 24–27 nm.
+  { area: 'thailand-zuid', name: 'Ao Chalong → Phi Phi', from: { lat: 7.8215, lon: 98.357 }, to: { lat: 7.738, lon: 98.77 }, nm: 26 },
+  // Koh Samui (Nathon) naar Koh Phangan (Thong Sala): ongeveer 11 nm.
+  { area: 'thailand-zuid', name: 'Nathon → Thong Sala', from: { lat: 9.537, lon: 99.928 }, to: { lat: 9.709, lon: 99.983 }, nm: 11 },
+  // Koh Chang (Bang Bao) naar Koh Mak (Ao Suan Yai): ongeveer 12 nm.
+  { area: 'thailand-oost', name: 'Bang Bao → Koh Mak', from: { lat: 11.967, lon: 102.31 }, to: { lat: 11.83, lon: 102.46 }, nm: 12 },
 ]
+
+describe('gebieden op de kaart', () => {
+  it('vakken van twee gebieden overlappen nooit (anders komt de grove kaart terug)', () => {
+    const outer = index.areas.map((a) => ({ id: a.id, west: Math.floor(a.west), south: Math.floor(a.south), east: Math.ceil(a.east), north: Math.ceil(a.north) }))
+    for (const a of outer)
+      for (const b of outer) if (a.id < b.id) expect(a.west < b.east && b.west < a.east && a.south < b.north && b.south < a.north, `${a.id} en ${b.id}`).toBe(false)
+  })
+})
 
 describe('waterroute op openbare routes (marge 15%)', () => {
   for (const r of ROUTES) {
