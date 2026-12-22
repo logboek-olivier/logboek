@@ -37,7 +37,7 @@ for (const lang of ['nl', 'en'] as Lang[]) {
       await openMore(page, L('maps.title'), L('nav.more'))
       await expect(page.getByRole('heading', { name: L('maps.title') })).toBeVisible()
       const rows = page.locator('.map-area')
-      await expect(rows).toHaveCount(4)
+      await expect(rows).toHaveCount(6)
       const bvi = rows.filter({ hasText: lang === 'nl' ? 'Bovenwindse Eilanden en BVI' : 'Leeward Islands and BVI' })
       await expect(bvi).toContainText(L('maps.notOffline'))
       await expect(bvi).toContainText(/MB/)

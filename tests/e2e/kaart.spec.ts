@@ -13,7 +13,7 @@ const AREAS = [
   { name: 'wadden', lat: 53.18, lon: 5.4, label: 'Harlingen', kinds: ['.map-poi-marina'] },
   { name: 'phuket', lat: 7.82, lon: 98.4, label: 'Phuket', kinds: ['.map-label-baai'] },
   { name: 'phiphi', lat: 7.74, lon: 98.77, label: 'Ko Phi Phi Don', kinds: ['.map-label-baai'] },
-  { name: 'samui', lat: 9.56, lon: 100.03, label: 'Samui', kinds: ['.map-label-baai'] },
+  { name: 'samui', lat: 9.56, lon: 100.03, label: 'Samui', kinds: ['.map-poi-marina'] },
   { name: 'kohchang', lat: 11.97, lon: 102.32, label: 'Ko Chang', kinds: ['.map-label-baai'] },
 ] as const
 
